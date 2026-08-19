@@ -5,35 +5,36 @@ import sqlite3
 import hashlib
 import random
 
-# ========== COULEURS ==========
+# ========== COULEURS (Design Dark "Detective Science") ==========
 COLORS = {
-    'bg_primary': '#F7EBFD',
-    'bg_secondary': '#f0e4fa',
-    'bg_card': '#ffffff',
-    'bg_card_hover': '#f5f0fa',
-    'text_primary': '#310055',
-    'text_secondary': '#5a3a7a',
-    'text_muted': '#7a5a9a',
-    'text_dark': '#310055',
-    'accent': '#972EFF',
-    'accent_hover': '#8525e0',
-    'success': '#4ade80',
+    'bg_primary': '#0a0a0a',      # Fond noir profond
+    'bg_secondary': '#141414',    # Fond des cartes
+    'bg_card': '#1a1a1a',         # Fond des cartes cliquables
+    'bg_card_hover': '#252525',   # Survol
+    'bg_nav': '#0a0a0a',          # Fond de la barre de navigation
+    'text_primary': '#ffffff',    # Blanc pur
+    'text_secondary': '#a0a0a0',  # Gris clair
+    'text_muted': '#6b6b6b',      # Gris foncé
+    'text_dark': '#000000',
+    'accent': '#b91c1c',          # Rouge (boutons, highlights)
+    'accent_hover': '#991b1b',    # Rouge plus sombre
+    'success': '#22c55e',         # Vert
     'warning': '#facc15',
-    'danger': '#f87171',
-    'gradient_start': '#972EFF',
-    'gradient_end': '#310055'
+    'danger': '#b91c1c',          # Rouge
+    'gold': '#d4a053'             # Or (badges)
 }
 
+# ========== FONTS ==========
 FONTS = {
-    'h1': ('Open Sans', 34, 'bold'),
-    'h2': ('Open Sans', 22, 'bold'),
-    'h3': ('Open Sans', 18, 'bold'),
-    'body': ('Open Sans', 14, 'normal'),
-    'small': ('Open Sans', 12, 'normal'),
-    'tiny': ('Open Sans', 10, 'normal')
+    'h1': ('Segoe UI', 28, 'bold'),
+    'h2': ('Segoe UI', 20, 'bold'),
+    'h3': ('Segoe UI', 16, 'bold'),
+    'body': ('Segoe UI', 12, 'normal'),
+    'small': ('Segoe UI', 10, 'normal'),
+    'tiny': ('Segoe UI', 8, 'normal')
 }
 
-# ========== BASE DE DONNÉES ==========
+# ========== BASE DE DONNÉES (Inchangée) ==========
 class Database:
     def __init__(self):
         self.conn = sqlite3.connect('enigmed.db')
@@ -219,7 +220,6 @@ class Database:
 
     # ========== INSCRIPTION ==========
     def register_user(self, nom, email, password, role, classe):
-        # Vérifier si l'email existe déjà
         self.cursor.execute('''SELECT id FROM users WHERE email = ?''', (email,))
         if self.cursor.fetchone():
             return False, "Cet email est déjà utilisé."
@@ -387,7 +387,7 @@ class Database:
 class EnigMedApp:
     def __init__(self, root):
         self.root = root
-        self.root.title("EnigMed - Plateforme d'enquête scientifique")
+        self.root.title("Detective Science")
         self.root.geometry("1400x800")
         self.root.configure(bg=COLORS['bg_primary'])
         self.root.minsize(1100, 650)
@@ -401,7 +401,8 @@ class EnigMedApp:
             
         self.current_user = None
         self.current_user_data = None
-        self._previous_page = None # Pour gérer le retour contextuel
+        self._previous_page = None
+        self._current_tab = None
         
         self.create_login_screen()
     
@@ -414,75 +415,33 @@ class EnigMedApp:
         login_frame.pack(expand=True, fill='both')
         
         logo_frame = tk.Frame(login_frame, bg=COLORS['bg_primary'])
-        logo_frame.pack(pady=(40, 20))
+        logo_frame.pack(pady=(60, 20))
         
-        tk.Label(logo_frame, text="🔬", font=('Montserrat', 70), fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack()
-        logo_text_frame = tk.Frame(logo_frame, bg=COLORS['bg_primary'])
-        logo_text_frame.pack()
-        tk.Label(logo_text_frame, text="Enig", font=('Montserrat', 48, 'bold'), fg=COLORS['accent'], bg=COLORS['bg_primary']).pack(side='left')
-        tk.Label(logo_text_frame, text="Med", font=('Montserrat', 48, 'bold'), fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack(side='left')
-        
-        tk.Label(logo_frame, text="Plateforme d'enquête scientifique interactive", font=('Open Sans', 16), fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack()
+        # Logo DS en haut
+        tk.Label(logo_frame, text="DS", font=('Segoe UI', 50, 'bold'), fg=COLORS['accent'], bg=COLORS['bg_primary']).pack()
+        tk.Label(logo_frame, text="Detective Science", font=('Segoe UI', 34, 'bold'), fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack()
+        tk.Label(logo_frame, text="Plateforme d'enquête scientifique interactive", font=('Segoe UI', 14), fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack()
         
         form_frame = tk.Frame(login_frame, bg=COLORS['bg_primary'])
-        form_frame.pack(pady=20)
+        form_frame.pack(pady=30)
         
         card = tk.Frame(form_frame, bg=COLORS['bg_card'], relief='solid', bd=1, padx=40, pady=30)
         card.pack()
         
-        tk.Label(card, text="🔐 Connexion", font=FONTS['h2'], fg=COLORS['accent'], bg=COLORS['bg_card']).pack(pady=(0, 20))
+        tk.Label(card, text="🔐 Connexion", font=FONTS['h2'], fg=COLORS['text_primary'], bg=COLORS['bg_card']).pack(pady=(0, 20))
         
-        tk.Label(card, text="Email", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_card']).pack(anchor='w')
-        self.email_entry = tk.Entry(card, font=FONTS['body'], bg=COLORS['bg_primary'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1, width=30)
+        tk.Label(card, text="Email", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_card']).pack(anchor='w')
+        self.email_entry = tk.Entry(card, font=FONTS['body'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'],
+                                    insertbackground=COLORS['text_primary'], relief='solid', bd=1, width=30)
         self.email_entry.pack(pady=(5, 15), fill='x')
         
-        tk.Label(card, text="Mot de passe", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_card']).pack(anchor='w')
-        self.pass_entry = tk.Entry(card, font=FONTS['body'], bg=COLORS['bg_primary'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1, width=30, show="●")
+        tk.Label(card, text="Mot de passe", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_card']).pack(anchor='w')
+        self.pass_entry = tk.Entry(card, font=FONTS['body'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'],
+                                   insertbackground=COLORS['text_primary'], relief='solid', bd=1, width=30, show="●")
         self.pass_entry.pack(pady=(5, 20), fill='x')
         
-        # Bouton Se connecter
         tk.Button(card, text="Se connecter", command=self.do_login, font=FONTS['body'], bg=COLORS['accent'], fg='white', bd=0, padx=40, pady=10, cursor='hand2', activebackground=COLORS['accent_hover']).pack(pady=10)
-        
-        # Bouton S'inscrire
-        tk.Button(card, text="S'inscrire", command=self.create_register_screen, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['accent'], bd=1, padx=40, pady=10, cursor='hand2').pack(pady=5)
-        
-        # ====== BOUTONS D'ACCÈS RAPIDE SUR LA PAGE DE CONNEXION ======
-        quick_frame = tk.Frame(card, bg=COLORS['bg_card'])
-        quick_frame.pack(pady=(15, 0))
-        tk.Label(quick_frame, text="Accès rapide (Étudiant) :", font=('Open Sans', 12, 'bold'), fg=COLORS['text_muted'], bg=COLORS['bg_card']).pack()
-        
-        btn_quick_frame = tk.Frame(quick_frame, bg=COLORS['bg_card'])
-        btn_quick_frame.pack(pady=5)
-        
-        def acces_cours():
-            if self.current_user_data and self.current_user_data['role'] == 'etudiant':
-                self.show_cours_etudiant()
-            else:
-                messagebox.showinfo("Information", "Veuillez vous connecter avec un compte Étudiant pour accéder aux cours.")
-        
-        def acces_qcm():
-            if self.current_user_data and self.current_user_data['role'] == 'etudiant':
-                self.show_qcm_etudiant()
-            else:
-                messagebox.showinfo("Information", "Veuillez vous connecter avec un compte Étudiant pour accéder aux QCM.")
-        
-        def acces_jeux():
-            if self.current_user_data and self.current_user_data['role'] == 'etudiant':
-                self.show_mini_jeux_etudiant()
-            else:
-                messagebox.showinfo("Information", "Veuillez vous connecter avec un compte Étudiant pour accéder aux mini-jeux.")
-        
-        def acces_enquetes():
-            if self.current_user_data and self.current_user_data['role'] == 'etudiant':
-                self.show_enquetes_etudiant()
-            else:
-                messagebox.showinfo("Information", "Veuillez vous connecter avec un compte Étudiant pour accéder aux enquêtes.")
-        
-        tk.Button(btn_quick_frame, text="📚 Cours", command=acces_cours, font=FONTS['small'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], bd=1, padx=15, pady=3, cursor='hand2').pack(side='left', padx=5)
-        tk.Button(btn_quick_frame, text="📝 QCM", command=acces_qcm, font=FONTS['small'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], bd=1, padx=15, pady=3, cursor='hand2').pack(side='left', padx=5)
-        tk.Button(btn_quick_frame, text="🎮 Mini-jeux", command=acces_jeux, font=FONTS['small'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], bd=1, padx=15, pady=3, cursor='hand2').pack(side='left', padx=5)
-        tk.Button(btn_quick_frame, text="🕵️ Enquêtes", command=acces_enquetes, font=FONTS['small'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], bd=1, padx=15, pady=3, cursor='hand2').pack(side='left', padx=5)
-        # ================================================================
+        tk.Button(card, text="S'inscrire", command=self.create_register_screen, font=FONTS['body'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, padx=40, pady=10, cursor='hand2').pack(pady=5)
         
         self.root.bind('<Return>', lambda e: self.do_login())
     
@@ -513,7 +472,7 @@ class EnigMedApp:
         
         logo_frame = tk.Frame(register_frame, bg=COLORS['bg_primary'])
         logo_frame.pack(pady=(30, 10))
-        tk.Label(logo_frame, text="EnigMed", font=('Montserrat', 34, 'bold'), fg=COLORS['accent'], bg=COLORS['bg_primary']).pack()
+        tk.Label(logo_frame, text="DS", font=('Segoe UI', 30, 'bold'), fg=COLORS['accent'], bg=COLORS['bg_primary']).pack()
         tk.Label(logo_frame, text="Créer un compte", font=FONTS['h2'], fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack()
         
         form_frame = tk.Frame(register_frame, bg=COLORS['bg_primary'])
@@ -522,39 +481,34 @@ class EnigMedApp:
         card = tk.Frame(form_frame, bg=COLORS['bg_card'], relief='solid', bd=1, padx=40, pady=30)
         card.pack()
         
-        tk.Label(card, text="📝 Inscription", font=FONTS['h2'], fg=COLORS['accent'], bg=COLORS['bg_card']).pack(pady=(0, 20))
+        tk.Label(card, text="📝 Inscription", font=FONTS['h2'], fg=COLORS['text_primary'], bg=COLORS['bg_card']).pack(pady=(0, 20))
         
-        # Nom
-        tk.Label(card, text="Nom complet", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_card']).pack(anchor='w')
-        self.reg_nom_entry = tk.Entry(card, font=FONTS['body'], bg=COLORS['bg_primary'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1, width=30)
+        tk.Label(card, text="Nom complet", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_card']).pack(anchor='w')
+        self.reg_nom_entry = tk.Entry(card, font=FONTS['body'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1, width=30)
         self.reg_nom_entry.pack(pady=(5, 10), fill='x')
         
-        # Email
-        tk.Label(card, text="Email", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_card']).pack(anchor='w')
-        self.reg_email_entry = tk.Entry(card, font=FONTS['body'], bg=COLORS['bg_primary'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1, width=30)
+        tk.Label(card, text="Email", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_card']).pack(anchor='w')
+        self.reg_email_entry = tk.Entry(card, font=FONTS['body'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1, width=30)
         self.reg_email_entry.pack(pady=(5, 10), fill='x')
         
-        # Mot de passe
-        tk.Label(card, text="Mot de passe", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_card']).pack(anchor='w')
-        self.reg_pass_entry = tk.Entry(card, font=FONTS['body'], bg=COLORS['bg_primary'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1, width=30, show="●")
+        tk.Label(card, text="Mot de passe", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_card']).pack(anchor='w')
+        self.reg_pass_entry = tk.Entry(card, font=FONTS['body'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1, width=30, show="●")
         self.reg_pass_entry.pack(pady=(5, 10), fill='x')
         
-        # Rôle
-        tk.Label(card, text="Rôle", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_card']).pack(anchor='w')
+        tk.Label(card, text="Rôle", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_card']).pack(anchor='w')
         self.reg_role_combo = ttk.Combobox(card, values=["etudiant", "prof", "admin"], font=FONTS['body'], state='readonly')
         self.reg_role_combo.set("etudiant")
         self.reg_role_combo.pack(pady=(5, 10), fill='x')
         
-        # Classe (visible seulement si étudiant)
-        self.classe_label = tk.Label(card, text="Classe (si étudiant)", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_card'])
+        self.classe_label = tk.Label(card, text="Classe (si étudiant)", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_card'])
         self.classe_label.pack(anchor='w')
-        self.reg_classe_entry = tk.Entry(card, font=FONTS['body'], bg=COLORS['bg_primary'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1, width=30)
+        self.reg_classe_entry = tk.Entry(card, font=FONTS['body'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1, width=30)
         self.reg_classe_entry.pack(pady=(5, 10), fill='x')
         
         btn_frame = tk.Frame(card, bg=COLORS['bg_card'])
         btn_frame.pack(pady=15)
         tk.Button(btn_frame, text="✅ S'inscrire", command=self.do_register, font=FONTS['body'], bg=COLORS['accent'], fg='white', bd=0, padx=30, pady=8, cursor='hand2').pack(side='left', padx=5)
-        tk.Button(btn_frame, text="❌ Retour", command=self.create_login_screen, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_secondary'], bd=1, padx=30, pady=8, cursor='hand2').pack(side='left', padx=5)
+        tk.Button(btn_frame, text="❌ Retour", command=self.create_login_screen, font=FONTS['body'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, padx=30, pady=8, cursor='hand2').pack(side='left', padx=5)
         
         self.root.bind('<Return>', lambda e: self.do_register())
     
@@ -580,47 +534,36 @@ class EnigMedApp:
         else:
             messagebox.showerror("Erreur", msg)
     
-    # ========== INTERFACE PRINCIPALE ==========
+    # ========== INTERFACE PRINCIPALE (NAVBAR EN HAUT) ==========
     def create_main_interface(self):
         for widget in self.root.winfo_children():
             widget.destroy()
         
-        self.create_header()
-        self.create_sidebar()
+        self.create_top_navbar()
         self.create_main_content()
         self.create_footer()
         self.show_accueil()
     
-    def create_header(self):
-        header = tk.Frame(self.root, bg=COLORS['bg_secondary'], height=60)
-        header.pack(fill='x', side='top')
-        header.pack_propagate(False)
+    def create_top_navbar(self):
+        navbar = tk.Frame(self.root, bg=COLORS['bg_nav'], height=70)
+        navbar.pack(fill='x', side='top')
+        navbar.pack_propagate(False)
         
-        logo_frame = tk.Frame(header, bg=COLORS['bg_secondary'])
-        logo_frame.pack(side='left', padx=20)
-        tk.Label(logo_frame, text="Enig", font=('Montserrat', 20, 'bold'), fg=COLORS['accent'], bg=COLORS['bg_secondary']).pack(side='left')
-        tk.Label(logo_frame, text="Med", font=('Montserrat', 20, 'bold'), fg=COLORS['text_primary'], bg=COLORS['bg_secondary']).pack(side='left')
+        # Logo
+        logo_frame = tk.Frame(navbar, bg=COLORS['bg_nav'])
+        logo_frame.pack(side='left', padx=25)
+        tk.Label(logo_frame, text="DS", font=('Segoe UI', 16, 'bold'), fg=COLORS['accent'], bg=COLORS['bg_nav']).pack(side='left')
+        tk.Label(logo_frame, text="Detective", font=('Segoe UI', 16, 'bold'), fg=COLORS['text_primary'], bg=COLORS['bg_nav']).pack(side='left', padx=(5,0))
+        tk.Label(logo_frame, text="Science", font=('Segoe UI', 16, 'bold'), fg=COLORS['accent'], bg=COLORS['bg_nav']).pack(side='left')
         
-        user_frame = tk.Frame(header, bg=COLORS['bg_secondary'])
-        user_frame.pack(side='right', padx=15)
-        
-        role_icons = {'admin': '👑', 'prof': '👨‍🏫', 'etudiant': '👤'}
-        role_texts = {'admin': 'Admin', 'prof': 'Prof', 'etudiant': 'Étudiant'}
-        role = self.current_user_data['role']
-        
-        tk.Label(user_frame, text=f"{role_icons.get(role, '👤')} {self.current_user_data['nom']} ({role_texts.get(role, role)})", font=FONTS['body'], fg=COLORS['text_primary'], bg=COLORS['bg_secondary']).pack(side='left', padx=10)
-        
-        tk.Button(user_frame, text="Déconnexion", command=self.do_logout, font=FONTS['small'], bg=COLORS['danger'], fg='white', bd=0, padx=12, pady=5, cursor='hand2').pack(side='left')
-    
-    def create_sidebar(self):
-        sidebar = tk.Frame(self.root, bg=COLORS['bg_secondary'], width=220)
-        sidebar.pack(side='left', fill='y')
-        sidebar.pack_propagate(False)
+        # Menu horizontal
+        menu_frame = tk.Frame(navbar, bg=COLORS['bg_nav'])
+        menu_frame.pack(side='left', padx=30)
         
         role = self.current_user_data['role']
         
         if role == 'admin':
-            items = [
+            self.nav_buttons = [
                 ("🏠 Accueil", self.show_accueil),
                 ("📚 Matières", self.show_matieres_admin),
                 ("📚 Cours", self.show_cours_admin),
@@ -629,7 +572,7 @@ class EnigMedApp:
                 ("👥 Utilisateurs", self.show_users_admin)
             ]
         elif role == 'prof':
-            items = [
+            self.nav_buttons = [
                 ("🏠 Accueil", self.show_accueil),
                 ("📚 Cours", self.show_cours_prof),
                 ("📝 QCM", self.show_qcm_prof),
@@ -638,40 +581,48 @@ class EnigMedApp:
                 ("📊 Stats Étudiants", self.show_stats_prof)
             ]
         else:  # etudiant
-            items = [
+            self.nav_buttons = [
                 ("🏠 Accueil", self.show_accueil),
                 ("📚 Cours", self.show_cours_etudiant),
                 ("📝 QCM", self.show_qcm_etudiant),
                 ("🎮 Mini-jeux", self.show_mini_jeux_etudiant),
                 ("🕵️ Enquêtes", self.show_enquetes_etudiant),
-                ("🌍 Explorer", self.show_explorer),       
+                ("🌍 Explorer", self.show_explorer),
                 ("📧 Mails", self.show_mails),
                 ("📊 Statistiques", self.show_stats_etudiant)
             ]
         
-        for i, (text, cmd) in enumerate(items):
-            btn = tk.Button(sidebar, text=text, command=cmd, font=FONTS['body'], anchor='w', bg=COLORS['bg_secondary'], fg=COLORS['text_secondary'], bd=0, padx=20, pady=12, cursor='hand2', activebackground=COLORS['bg_card'], activeforeground=COLORS['accent'])
-            btn.pack(fill='x', pady=1)
-            if i == 0:
-                btn.configure(fg=COLORS['accent'])
-    
-    # ========== DÉFILEMENT (CORRIGÉ H + V) ==========
+        self.nav_btn_widgets = {}
+        for text, cmd in self.nav_buttons:
+            btn = tk.Button(menu_frame, text=text, command=lambda c=cmd: self._navigate(c),
+                            font=FONTS['body'], bg=COLORS['bg_nav'], fg=COLORS['text_secondary'],
+                            bd=0, padx=15, pady=8, cursor='hand2',
+                            activebackground=COLORS['bg_card'], activeforeground=COLORS['accent'])
+            btn.pack(side='left', padx=5)
+            self.nav_btn_widgets[text] = btn
+        
+        # Déconnexion
+        tk.Button(navbar, text="Déconnexion", command=self.do_logout, font=FONTS['small'], bg=COLORS['accent'], fg='white', bd=0, padx=15, pady=5, cursor='hand2').pack(side='right', padx=25)
+
+    def _navigate(self, cmd):
+        # Réinitialiser la couleur des boutons
+        for text, btn in self.nav_btn_widgets.items():
+            btn.configure(bg=COLORS['bg_nav'], fg=COLORS['text_secondary'])
+        self._previous_page = None
+        self.clear_main()
+        cmd()
+
     def create_main_content(self):
-        # Canvas principal avec barres de défilement H et V
         self.main_canvas = tk.Canvas(self.root, bg=COLORS['bg_primary'], highlightthickness=0)
         self.main_canvas.pack(side='left', fill='both', expand=True, padx=25, pady=20)
         
-        # Barre de défilement verticale
         self.main_scrollbar_v = tk.Scrollbar(self.root, orient='vertical', command=self.main_canvas.yview)
         self.main_scrollbar_v.pack(side='right', fill='y')
-        
-        # Barre de défilement horizontale
         self.main_scrollbar_h = tk.Scrollbar(self.root, orient='horizontal', command=self.main_canvas.xview)
         self.main_scrollbar_h.pack(side='bottom', fill='x')
         
         self.main_canvas.configure(yscrollcommand=self.main_scrollbar_v.set, xscrollcommand=self.main_scrollbar_h.set)
         
-        # Frame à l'intérieur du Canvas
         self.main_frame = tk.Frame(self.main_canvas, bg=COLORS['bg_primary'])
         self.main_canvas.create_window((0, 0), window=self.main_frame, anchor='nw')
         
@@ -687,10 +638,10 @@ class EnigMedApp:
             self.main_canvas.yview_scroll(-1, 'units')
 
     def create_footer(self):
-        footer = tk.Frame(self.root, bg=COLORS['bg_secondary'], height=25)
+        footer = tk.Frame(self.root, bg=COLORS['bg_primary'], height=25)
         footer.pack(side='bottom', fill='x')
         footer.pack_propagate(False)
-        tk.Label(footer, text="© 2026 EnigMed - Plateforme d'enquête scientifique", font=FONTS['tiny'], fg=COLORS['text_muted'], bg=COLORS['bg_secondary']).pack(side='right', padx=15)
+        tk.Label(footer, text="© 2026 Detective Science. Tous droits réservés.", font=FONTS['tiny'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(side='right', padx=15)
     
     def clear_main(self):
         for widget in self.main_frame.winfo_children():
@@ -704,36 +655,17 @@ class EnigMedApp:
         self.create_login_screen()
         messagebox.showinfo("Déconnexion", "Vous êtes déconnecté")
     
-    # ========== ACCUEIL (STYLE MODERNE AVEC OMBRE ET DÉGRADÉ) ==========
+    # ========== ACCUEIL ==========
     def show_accueil(self):
         self.clear_main()
-        self._previous_page = None # Reset la mémoire de retour
+        self._previous_page = None
         
         header_frame = tk.Frame(self.main_frame, bg=COLORS['bg_primary'])
         header_frame.pack(fill='x', pady=(0, 20))
         
-        # Titre stylisé avec dégradé et ombre
-        title_label = tk.Label(header_frame, text="🔍 Bienvenue sur EnigMed", font=('Montserrat', 38, 'bold'), fg=COLORS['text_primary'], bg=COLORS['bg_primary'])
-        title_label.pack(anchor='w')
+        tk.Label(header_frame, text="Bienvenue, Détective", font=FONTS['h1'], fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(header_frame, text="Résolvez des mystères captivants tout en maîtrisant les concepts scientifiques.", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         
-        tk.Label(header_frame, text="Jeu d'enquête virtuel pédagogique et ludique", font=('Open Sans', 16, 'italic'), fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
-        
-        # PARAGRAPHE DE DESCRIPTION
-        desc_frame = tk.Frame(self.main_frame, bg=COLORS['bg_primary'])
-        desc_frame.pack(fill='x', pady=10)
-        description_text = (
-            "EnigMed est une plateforme d'enquête scientifique interactive, pensée pour les lycéens, étudiants et passionnés.\n\n"
-            "📚 **Cours** : Accédez à des leçons structurées en Biochimie, Chimie, Biologie, Physique et plus encore.\n"
-            "📝 **QCM** : Testez vos connaissances avec des questionnaires corrigés automatiquement.\n"
-            "🎮 **Mini-jeux** : Apprenez en vous amusant avec des quiz classés par matière et niveau.\n"
-            "🕵️ **Enquêtes** : Plongez dans des enquêtes immersives où chaque indice compte.\n"
-            "📧 **Mails** : Recevez des indices et des missions directement dans votre boîte de réception.\n"
-            "📊 **Statistiques** : Suivez votre progression, vos scores et vos thématiques à retravailler.\n"
-            "🌍 **Explorer** : Parcourez les différentes disciplines scientifiques qui composent l'univers d'EnigMed."
-        )
-        tk.Label(desc_frame, text=description_text, font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary'], justify='left', wraplength=1000).pack(anchor='w')
-        
-        # CARTES MODERNES (AVEC EFFET SURVOL ET OMBRE)
         stats_frame = tk.Frame(self.main_frame, bg=COLORS['bg_primary'])
         stats_frame.pack(fill='x', pady=20)
         
@@ -742,45 +674,50 @@ class EnigMedApp:
         jeux = self.db.get_mini_jeux()
         enquetes = self.db.get_enquetes()
         matieres = self.db.get_matieres()
+        stats_user = self.db.get_stats(self.current_user)
+        cours_total = len(cours)
+        qcm_total = len(qcm)
+        jeux_total = len(jeux)
         
+        # Définition des stats avec leurs commandes respectives - DISPOSITION VERTICALE
         stats = [
-            ("📚", f"{len(cours)} Cours", "Disponibles", self.show_cours_etudiant),
-            ("📝", f"{len(qcm)} QCM", "Disponibles", self.show_qcm_etudiant),
-            ("🎮", f"{len(jeux)} Mini-jeux", "Disponibles", self.show_mini_jeux_etudiant),
-            ("🕵️", f"{len(enquetes)} Enquêtes", "À résoudre", self.show_enquetes_etudiant),
-            ("📋", f"{len(matieres)} Matières", "Disponibles", self.show_matieres_admin)
+            ("📚", f"{len(cours)}", "Cours", self.show_cours_etudiant),
+            ("📝", f"{len(qcm)}", "QCM", self.show_qcm_etudiant),
+            ("🎮", f"{len(jeux)}", "Mini-jeux", self.show_mini_jeux_etudiant),
+            ("🕵️", f"{len(enquetes)}", "Enquêtes", self.show_enquetes_etudiant),
+            ("📋", f"{len(matieres)}", "Matières", self.show_matieres_admin),
+            ("📊", f"{stats_user['avg_score']:.1f}%", "Score moyen", self.show_stats_etudiant),
+            ("📈", f"{stats_user['cours_suivis']}", "Cours suivis", self.show_stats_etudiant),
+            ("📈", f"{stats_user['qcm_faits']}", "QCM faits", self.show_stats_etudiant),
+            ("🎯", f"{stats_user['jeux_faits']}", "Jeux faits", self.show_stats_etudiant)
         ]
         
+        # Disposition verticale avec `pack(side='top')`
         for icon, value, label, command in stats:
-            # Carte avec relief, ombre et effet hover
-            card = tk.Frame(stats_frame, bg=COLORS['bg_card'], relief='solid', bd=1, width=180, height=95, cursor='hand2')
-            card.pack(side='left', padx=10)
+            card = tk.Frame(stats_frame, bg=COLORS['bg_card'], relief='solid', bd=1, width=300, height=70, cursor='hand2')
+            card.pack(side='top', padx=10, pady=5)
             card.pack_propagate(False)
             
-            # Rendre la carte cliquable
+            # Fonction pour créer un callback avec la commande appropriée
             def make_callback(cmd):
                 return lambda e: cmd()
+            
+            # Bind des événements pour le clic et le survol
             card.bind("<Button-1>", make_callback(command))
-            # Effet au survol (hover)
             card.bind("<Enter>", lambda e, c=card: c.configure(bg=COLORS['bg_card_hover']))
             card.bind("<Leave>", lambda e, c=card: c.configure(bg=COLORS['bg_card']))
             
-            # Disposition du contenu (plus grand, plus large)
-            tk.Label(card, text=icon, font=('Montserrat', 26), fg=COLORS['accent'], bg=COLORS['bg_card']).place(relx=0.5, rely=0.25, anchor='center')
-            tk.Label(card, text=value, font=FONTS['h3'], fg=COLORS['text_primary'], bg=COLORS['bg_card']).place(relx=0.5, rely=0.60, anchor='center')
-            tk.Label(card, text=label, font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_card']).place(relx=0.5, rely=0.85, anchor='center')
+            # Ajout du contenu de la carte
+            tk.Label(card, text=icon, font=('Segoe UI', 24), fg=COLORS['text_primary'], bg=COLORS['bg_card']).place(relx=0.15, rely=0.5, anchor='center')
+            tk.Label(card, text=value, font=FONTS['h3'], fg=COLORS['text_primary'], bg=COLORS['bg_card']).place(relx=0.5, rely=0.4, anchor='center')
+            tk.Label(card, text=label, font=FONTS['small'], fg=COLORS['text_muted'], bg=COLORS['bg_card']).place(relx=0.5, rely=0.75, anchor='center')
 
     # ========== ADMIN - GESTION MATIÈRES ==========
     def show_matieres_admin(self):
         self.clear_main()
-        # Bouton Retour contextuel
-        self._previous_page = self.show_accueil
-        retour_btn = tk.Button(self.main_frame, text="← Retour", command=self._previous_page, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_secondary'], bd=1, padx=15, pady=5, cursor='hand2')
-        retour_btn.pack(anchor='w', pady=(0, 10))
-        
         header_frame = tk.Frame(self.main_frame, bg=COLORS['bg_primary'])
         header_frame.pack(fill='x', pady=(0, 20))
-        tk.Label(header_frame, text="📋 Gestion des matières", font=FONTS['h2'], fg=COLORS['accent'], bg=COLORS['bg_primary']).pack(side='left')
+        tk.Label(header_frame, text="📋 Gestion des matières", font=FONTS['h2'], fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack(side='left')
         tk.Button(header_frame, text="+ Ajouter une matière", command=self.afficher_form_ajout_matiere, font=FONTS['small'], bg=COLORS['accent'], fg='white', bd=0, padx=15, pady=5, cursor='hand2').pack(side='right')
         self.matieres_container = tk.Frame(self.main_frame, bg=COLORS['bg_primary'])
         self.matieres_container.pack(fill='both', expand=True)
@@ -801,43 +738,43 @@ class EnigMedApp:
             tk.Label(content_frame, text=m[2] or "Aucune description", font=FONTS['small'], fg=COLORS['text_muted'], bg=COLORS['bg_card']).pack(anchor='w')
             btn_frame = tk.Frame(content_frame, bg=COLORS['bg_card'])
             btn_frame.pack(anchor='w', pady=(10,0))
-            tk.Button(btn_frame, text="✏️ Modifier", command=lambda mid=m[0], nom=m[1], desc=m[2]: self.afficher_form_modifier_matiere(mid, nom, desc), font=FONTS['small'], bg=COLORS['bg_card'], fg=COLORS['warning'], bd=1, padx=12, pady=3, cursor='hand2').pack(side='left', padx=5)
-            tk.Button(btn_frame, text="🗑️ Supprimer", command=lambda mid=m[0], nom=m[1]: self.supprimer_matiere(mid, nom), font=FONTS['small'], bg=COLORS['bg_card'], fg=COLORS['danger'], bd=1, padx=12, pady=3, cursor='hand2').pack(side='left', padx=5)
+            tk.Button(btn_frame, text="✏️ Modifier", command=lambda mid=m[0], nom=m[1], desc=m[2]: self.afficher_form_modifier_matiere(mid, nom, desc), font=FONTS['small'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, padx=12, pady=3, cursor='hand2').pack(side='left', padx=5)
+            tk.Button(btn_frame, text="🗑️ Supprimer", command=lambda mid=m[0], nom=m[1]: self.supprimer_matiere(mid, nom), font=FONTS['small'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, padx=12, pady=3, cursor='hand2').pack(side='left', padx=5)
     
     def afficher_form_ajout_matiere(self):
         for widget in self.matieres_container.winfo_children(): widget.destroy()
         form_frame = tk.Frame(self.matieres_container, bg=COLORS['bg_primary'])
         form_frame.pack(fill='both', expand=True, padx=20)
-        tk.Label(form_frame, text="➕ Ajouter une matière", font=FONTS['h2'], fg=COLORS['accent'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(0, 15))
-        tk.Label(form_frame, text="Nom de la matière:", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text="➕ Ajouter une matière", font=FONTS['h2'], fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(0, 15))
+        tk.Label(form_frame, text="Nom de la matière:", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         self.matiere_nom_entry = tk.Entry(form_frame, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1)
         self.matiere_nom_entry.pack(fill='x', pady=(5, 10))
-        tk.Label(form_frame, text="Description:", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text="Description:", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         self.matiere_desc_entry = tk.Entry(form_frame, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1)
         self.matiere_desc_entry.pack(fill='x', pady=(5, 10))
         btn_frame = tk.Frame(form_frame, bg=COLORS['bg_primary'])
         btn_frame.pack(pady=15)
         tk.Button(btn_frame, text="✅ Ajouter", command=self.sauvegarder_matiere, font=FONTS['body'], bg=COLORS['accent'], fg='white', bd=0, padx=30, pady=8, cursor='hand2').pack(side='left', padx=5)
-        tk.Button(btn_frame, text="❌ Annuler", command=self.show_matieres_admin, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_secondary'], bd=1, padx=30, pady=8, cursor='hand2').pack(side='left', padx=5)
+        tk.Button(btn_frame, text="❌ Annuler", command=self.show_matieres_admin, font=FONTS['body'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, padx=30, pady=8, cursor='hand2').pack(side='left', padx=5)
     
     def afficher_form_modifier_matiere(self, matiere_id, nom, description):
         for widget in self.matieres_container.winfo_children(): widget.destroy()
         self.matiere_edit_id = matiere_id
         form_frame = tk.Frame(self.matieres_container, bg=COLORS['bg_primary'])
         form_frame.pack(fill='both', expand=True, padx=20)
-        tk.Label(form_frame, text=f"✏️ Modifier la matière: {nom}", font=FONTS['h2'], fg=COLORS['accent'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(0, 15))
-        tk.Label(form_frame, text="Nom de la matière:", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text=f"✏️ Modifier la matière: {nom}", font=FONTS['h2'], fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(0, 15))
+        tk.Label(form_frame, text="Nom de la matière:", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         self.matiere_nom_edit = tk.Entry(form_frame, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1)
         self.matiere_nom_edit.pack(fill='x', pady=(5, 10))
         self.matiere_nom_edit.insert(0, nom)
-        tk.Label(form_frame, text="Description:", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text="Description:", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         self.matiere_desc_edit = tk.Entry(form_frame, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1)
         self.matiere_desc_edit.pack(fill='x', pady=(5, 10))
         self.matiere_desc_edit.insert(0, description or "")
         btn_frame = tk.Frame(form_frame, bg=COLORS['bg_primary'])
         btn_frame.pack(pady=15)
         tk.Button(btn_frame, text="💾 Enregistrer", command=self.sauvegarder_matiere_edit, font=FONTS['body'], bg=COLORS['accent'], fg='white', bd=0, padx=30, pady=8, cursor='hand2').pack(side='left', padx=5)
-        tk.Button(btn_frame, text="❌ Annuler", command=self.show_matieres_admin, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_secondary'], bd=1, padx=30, pady=8, cursor='hand2').pack(side='left', padx=5)
+        tk.Button(btn_frame, text="❌ Annuler", command=self.show_matieres_admin, font=FONTS['body'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, padx=30, pady=8, cursor='hand2').pack(side='left', padx=5)
     
     def sauvegarder_matiere(self):
         nom = self.matiere_nom_entry.get().strip()
@@ -868,14 +805,9 @@ class EnigMedApp:
     # ========== ADMIN - COURS ==========
     def show_cours_admin(self):
         self.clear_main()
-        # Bouton Retour contextuel
-        self._previous_page = self.show_accueil
-        retour_btn = tk.Button(self.main_frame, text="← Retour", command=self._previous_page, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_secondary'], bd=1, padx=15, pady=5, cursor='hand2')
-        retour_btn.pack(anchor='w', pady=(0, 10))
-        
         header_frame = tk.Frame(self.main_frame, bg=COLORS['bg_primary'])
         header_frame.pack(fill='x', pady=(0, 20))
-        tk.Label(header_frame, text="📚 Gestion des cours (Admin)", font=FONTS['h2'], fg=COLORS['accent'], bg=COLORS['bg_primary']).pack(side='left')
+        tk.Label(header_frame, text="📚 Gestion des cours (Admin)", font=FONTS['h2'], fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack(side='left')
         self.cours_admin_container = tk.Frame(self.main_frame, bg=COLORS['bg_primary'])
         self.cours_admin_container.pack(fill='both', expand=True)
         cours = self.db.get_cours()
@@ -891,8 +823,8 @@ class EnigMedApp:
             tk.Label(content_frame, text=f"Matière: {c[2]} | Suivis: {c[4]}", font=FONTS['small'], fg=COLORS['text_muted'], bg=COLORS['bg_card']).pack(anchor='w')
             btn_frame = tk.Frame(content_frame, bg=COLORS['bg_card'])
             btn_frame.pack(anchor='w', pady=(10,0))
-            tk.Button(btn_frame, text="📁 Archiver", command=lambda cid=c[0], nom=c[1]: self.archiver_cours_admin(cid, nom), font=FONTS['small'], bg=COLORS['bg_card'], fg=COLORS['accent'], bd=1, padx=12, pady=3, cursor='hand2').pack(side='left', padx=5)
-            tk.Button(btn_frame, text="🗑️ Supprimer déf.", command=lambda cid=c[0], nom=c[1]: self.supprimer_cours_admin(cid, nom), font=FONTS['small'], bg=COLORS['bg_card'], fg=COLORS['danger'], bd=1, padx=12, pady=3, cursor='hand2').pack(side='left', padx=5)
+            tk.Button(btn_frame, text="📁 Archiver", command=lambda cid=c[0], nom=c[1]: self.archiver_cours_admin(cid, nom), font=FONTS['small'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, padx=12, pady=3, cursor='hand2').pack(side='left', padx=5)
+            tk.Button(btn_frame, text="🗑️ Supprimer déf.", command=lambda cid=c[0], nom=c[1]: self.supprimer_cours_admin(cid, nom), font=FONTS['small'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, padx=12, pady=3, cursor='hand2').pack(side='left', padx=5)
 
     def archiver_cours_admin(self, cours_id, nom):
         if messagebox.askyesno("Archiver", f"Voulez-vous archiver le cours '{nom}' ? Il sera déplacé dans les archives."):
@@ -910,14 +842,9 @@ class EnigMedApp:
     # ========== ADMIN - QCM ==========
     def show_qcm_admin(self):
         self.clear_main()
-        # Bouton Retour contextuel
-        self._previous_page = self.show_accueil
-        retour_btn = tk.Button(self.main_frame, text="← Retour", command=self._previous_page, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_secondary'], bd=1, padx=15, pady=5, cursor='hand2')
-        retour_btn.pack(anchor='w', pady=(0, 10))
-        
         header_frame = tk.Frame(self.main_frame, bg=COLORS['bg_primary'])
         header_frame.pack(fill='x', pady=(0, 20))
-        tk.Label(header_frame, text="📝 Gestion des QCM (Admin)", font=FONTS['h2'], fg=COLORS['accent'], bg=COLORS['bg_primary']).pack(side='left')
+        tk.Label(header_frame, text="📝 Gestion des QCM (Admin)", font=FONTS['h2'], fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack(side='left')
         self.qcm_admin_container = tk.Frame(self.main_frame, bg=COLORS['bg_primary'])
         self.qcm_admin_container.pack(fill='both', expand=True)
         qcm = self.db.get_qcm()
@@ -933,8 +860,8 @@ class EnigMedApp:
             tk.Label(content_frame, text=f"Matière: {q[2]}", font=FONTS['small'], fg=COLORS['text_muted'], bg=COLORS['bg_card']).pack(anchor='w')
             btn_frame = tk.Frame(content_frame, bg=COLORS['bg_card'])
             btn_frame.pack(anchor='w', pady=(10,0))
-            tk.Button(btn_frame, text="📁 Archiver", command=lambda qid=q[0], nom=q[1]: self.archiver_qcm_admin(qid, nom), font=FONTS['small'], bg=COLORS['bg_card'], fg=COLORS['accent'], bd=1, padx=12, pady=3, cursor='hand2').pack(side='left', padx=5)
-            tk.Button(btn_frame, text="🗑️ Supprimer déf.", command=lambda qid=q[0], nom=q[1]: self.supprimer_qcm_admin(qid, nom), font=FONTS['small'], bg=COLORS['bg_card'], fg=COLORS['danger'], bd=1, padx=12, pady=3, cursor='hand2').pack(side='left', padx=5)
+            tk.Button(btn_frame, text="📁 Archiver", command=lambda qid=q[0], nom=q[1]: self.archiver_qcm_admin(qid, nom), font=FONTS['small'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, padx=12, pady=3, cursor='hand2').pack(side='left', padx=5)
+            tk.Button(btn_frame, text="🗑️ Supprimer déf.", command=lambda qid=q[0], nom=q[1]: self.supprimer_qcm_admin(qid, nom), font=FONTS['small'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, padx=12, pady=3, cursor='hand2').pack(side='left', padx=5)
 
     def archiver_qcm_admin(self, qcm_id, nom):
         if messagebox.askyesno("Archiver", f"Voulez-vous archiver le QCM '{nom}' ? Il sera déplacé dans les archives."):
@@ -952,12 +879,7 @@ class EnigMedApp:
     # ========== ADMIN - GESTION UTILISATEURS ==========
     def show_users_admin(self):
         self.clear_main()
-        # Bouton Retour contextuel
-        self._previous_page = self.show_accueil
-        retour_btn = tk.Button(self.main_frame, text="← Retour", command=self._previous_page, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_secondary'], bd=1, padx=15, pady=5, cursor='hand2')
-        retour_btn.pack(anchor='w', pady=(0, 10))
-        
-        tk.Label(self.main_frame, text="👥 Gestion des utilisateurs", font=FONTS['h2'], fg=COLORS['accent'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(0, 20))
+        tk.Label(self.main_frame, text="👥 Gestion des utilisateurs", font=FONTS['h2'], fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(0, 20))
         
         users_container = tk.Frame(self.main_frame, bg=COLORS['bg_primary'])
         users_container.pack(fill='both', expand=True)
@@ -967,35 +889,34 @@ class EnigMedApp:
             tk.Label(users_container, text="Aucun utilisateur trouvé.", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(pady=50)
             return
         
-        # En-tête
         header_frame = tk.Frame(users_container, bg=COLORS['bg_card'])
         header_frame.pack(fill='x', pady=(0, 5))
-        tk.Label(header_frame, text="ID", font=FONTS['body'], fg=COLORS['accent'], bg=COLORS['bg_card'], width=5, anchor='w').pack(side='left', padx=5)
-        tk.Label(header_frame, text="Nom", font=FONTS['body'], fg=COLORS['accent'], bg=COLORS['bg_card'], width=15, anchor='w').pack(side='left', padx=5)
-        tk.Label(header_frame, text="Email", font=FONTS['body'], fg=COLORS['accent'], bg=COLORS['bg_card'], width=25, anchor='w').pack(side='left', padx=5)
-        tk.Label(header_frame, text="Rôle", font=FONTS['body'], fg=COLORS['accent'], bg=COLORS['bg_card'], width=10, anchor='w').pack(side='left', padx=5)
-        tk.Label(header_frame, text="Statut", font=FONTS['body'], fg=COLORS['accent'], bg=COLORS['bg_card'], width=10, anchor='w').pack(side='left', padx=5)
-        tk.Label(header_frame, text="Action", font=FONTS['body'], fg=COLORS['accent'], bg=COLORS['bg_card'], width=15, anchor='w').pack(side='left', padx=5)
+        tk.Label(header_frame, text="ID", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_card'], width=5, anchor='w').pack(side='left', padx=5)
+        tk.Label(header_frame, text="Nom", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_card'], width=15, anchor='w').pack(side='left', padx=5)
+        tk.Label(header_frame, text="Email", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_card'], width=25, anchor='w').pack(side='left', padx=5)
+        tk.Label(header_frame, text="Rôle", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_card'], width=10, anchor='w').pack(side='left', padx=5)
+        tk.Label(header_frame, text="Statut", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_card'], width=10, anchor='w').pack(side='left', padx=5)
+        tk.Label(header_frame, text="Action", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_card'], width=15, anchor='w').pack(side='left', padx=5)
         
         for u in users:
-            if u[0] == self.current_user: continue # L'admin ne peut pas se bloquer lui-même
+            if u[0] == self.current_user: continue
             
             card = tk.Frame(users_container, bg=COLORS['bg_card'], relief='solid', bd=1)
             card.pack(fill='x', pady=2)
             content_frame = tk.Frame(card, bg=COLORS['bg_card'])
             content_frame.pack(fill='x', padx=5, pady=5)
             
-            tk.Label(content_frame, text=str(u[0]), font=FONTS['small'], fg=COLORS['text_secondary'], bg=COLORS['bg_card'], width=5, anchor='w').pack(side='left', padx=5)
+            tk.Label(content_frame, text=str(u[0]), font=FONTS['small'], fg=COLORS['text_muted'], bg=COLORS['bg_card'], width=5, anchor='w').pack(side='left', padx=5)
             tk.Label(content_frame, text=u[1], font=FONTS['small'], fg=COLORS['text_primary'], bg=COLORS['bg_card'], width=15, anchor='w').pack(side='left', padx=5)
             tk.Label(content_frame, text=u[2], font=FONTS['small'], fg=COLORS['text_muted'], bg=COLORS['bg_card'], width=25, anchor='w').pack(side='left', padx=5)
             tk.Label(content_frame, text=u[3], font=FONTS['small'], fg=COLORS['text_secondary'], bg=COLORS['bg_card'], width=10, anchor='w').pack(side='left', padx=5)
             
             status_text = "🚫 Bloqué" if u[5] == 1 else "✅ Actif"
-            status_color = COLORS['danger'] if u[5] == 1 else COLORS['success']
+            status_color = COLORS['accent'] if u[5] == 1 else COLORS['text_muted']
             tk.Label(content_frame, text=status_text, font=FONTS['small'], fg=status_color, bg=COLORS['bg_card'], width=10, anchor='w').pack(side='left', padx=5)
             
             btn_text = "🔓 Débloquer" if u[5] == 1 else "🚫 Bloquer"
-            btn_color = COLORS['success'] if u[5] == 1 else COLORS['danger']
+            btn_color = COLORS['success'] if u[5] == 1 else COLORS['accent']
             tk.Button(content_frame, text=btn_text, command=lambda uid=u[0], status=u[5]: self.basculer_blocage_user(uid, status), font=FONTS['tiny'], bg=btn_color, fg='white', bd=0, padx=10, pady=2, cursor='hand2').pack(side='left', padx=5)
 
     def basculer_blocage_user(self, user_id, current_status):
@@ -1006,14 +927,9 @@ class EnigMedApp:
     # ========== PROF - COURS ==========
     def show_cours_prof(self):
         self.clear_main()
-        # Bouton Retour contextuel
-        self._previous_page = self.show_accueil
-        retour_btn = tk.Button(self.main_frame, text="← Retour", command=self._previous_page, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_secondary'], bd=1, padx=15, pady=5, cursor='hand2')
-        retour_btn.pack(anchor='w', pady=(0, 10))
-        
         header_frame = tk.Frame(self.main_frame, bg=COLORS['bg_primary'])
         header_frame.pack(fill='x', pady=(0, 20))
-        tk.Label(header_frame, text="📚 Gestion des cours", font=FONTS['h2'], fg=COLORS['accent'], bg=COLORS['bg_primary']).pack(side='left')
+        tk.Label(header_frame, text="📚 Gestion des cours", font=FONTS['h2'], fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack(side='left')
         tk.Button(header_frame, text="+ Ajouter un cours", command=self.afficher_form_ajout_cours_prof, font=FONTS['small'], bg=COLORS['accent'], fg='white', bd=0, padx=15, pady=5, cursor='hand2').pack(side='right')
         self.cours_prof_container = tk.Frame(self.main_frame, bg=COLORS['bg_primary'])
         self.cours_prof_container.pack(fill='both', expand=True)
@@ -1034,29 +950,29 @@ class EnigMedApp:
             tk.Label(content_frame, text=f"Matière: {c[2]} | Suivis: {c[4]}", font=FONTS['small'], fg=COLORS['text_muted'], bg=COLORS['bg_card']).pack(anchor='w')
             btn_frame = tk.Frame(content_frame, bg=COLORS['bg_card'])
             btn_frame.pack(anchor='w', pady=(10,0))
-            tk.Button(btn_frame, text="✏️ Modifier", command=lambda cid=c[0], contenu=c[3]: self.afficher_form_modifier_cours_prof(cid, contenu), font=FONTS['small'], bg=COLORS['bg_card'], fg=COLORS['warning'], bd=1, padx=12, pady=3, cursor='hand2').pack(side='left', padx=5)
-            tk.Button(btn_frame, text="📁 Archiver", command=lambda cid=c[0], nom=c[1]: self.archiver_cours_prof(cid, nom), font=FONTS['small'], bg=COLORS['bg_card'], fg=COLORS['accent'], bd=1, padx=12, pady=3, cursor='hand2').pack(side='left', padx=5)
-            tk.Button(btn_frame, text="🗑️ Supprimer déf.", command=lambda cid=c[0], nom=c[1]: self.supprimer_cours_prof(cid, nom), font=FONTS['small'], bg=COLORS['bg_card'], fg=COLORS['danger'], bd=1, padx=12, pady=3, cursor='hand2').pack(side='left', padx=5)
+            tk.Button(btn_frame, text="✏️ Modifier", command=lambda cid=c[0], contenu=c[3]: self.afficher_form_modifier_cours_prof(cid, contenu), font=FONTS['small'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, padx=12, pady=3, cursor='hand2').pack(side='left', padx=5)
+            tk.Button(btn_frame, text="📁 Archiver", command=lambda cid=c[0], nom=c[1]: self.archiver_cours_prof(cid, nom), font=FONTS['small'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, padx=12, pady=3, cursor='hand2').pack(side='left', padx=5)
+            tk.Button(btn_frame, text="🗑️ Supprimer déf.", command=lambda cid=c[0], nom=c[1]: self.supprimer_cours_prof(cid, nom), font=FONTS['small'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, padx=12, pady=3, cursor='hand2').pack(side='left', padx=5)
     
     def afficher_form_ajout_cours_prof(self):
         for widget in self.cours_prof_container.winfo_children(): widget.destroy()
         form_frame = tk.Frame(self.cours_prof_container, bg=COLORS['bg_primary'])
         form_frame.pack(fill='both', expand=True, padx=20)
-        tk.Label(form_frame, text="➕ Ajouter un cours", font=FONTS['h2'], fg=COLORS['accent'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(0, 15))
-        tk.Label(form_frame, text="Nom du cours:", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text="➕ Ajouter un cours", font=FONTS['h2'], fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(0, 15))
+        tk.Label(form_frame, text="Nom du cours:", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         self.cours_prof_nom_entry = tk.Entry(form_frame, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1)
         self.cours_prof_nom_entry.pack(fill='x', pady=(5, 10))
-        tk.Label(form_frame, text="Matière:", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text="Matière:", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         matieres = [m[1] for m in self.db.get_matieres()]
         self.cours_prof_matiere_combo = ttk.Combobox(form_frame, values=matieres, font=FONTS['body'], state='readonly')
         self.cours_prof_matiere_combo.pack(fill='x', pady=(5, 10))
-        tk.Label(form_frame, text="Contenu du cours:", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text="Contenu du cours:", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         self.cours_prof_contenu_text = scrolledtext.ScrolledText(form_frame, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1, height=10)
         self.cours_prof_contenu_text.pack(fill='x', pady=(5, 10))
         btn_frame = tk.Frame(form_frame, bg=COLORS['bg_primary'])
         btn_frame.pack(pady=15)
         tk.Button(btn_frame, text="✅ Ajouter", command=self.sauvegarder_ajout_cours_prof, font=FONTS['body'], bg=COLORS['accent'], fg='white', bd=0, padx=30, pady=8, cursor='hand2').pack(side='left', padx=5)
-        tk.Button(btn_frame, text="❌ Annuler", command=self.show_cours_prof, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_secondary'], bd=1, padx=30, pady=8, cursor='hand2').pack(side='left', padx=5)
+        tk.Button(btn_frame, text="❌ Annuler", command=self.show_cours_prof, font=FONTS['body'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, padx=30, pady=8, cursor='hand2').pack(side='left', padx=5)
     
     def sauvegarder_ajout_cours_prof(self):
         nom = self.cours_prof_nom_entry.get().strip()
@@ -1074,15 +990,15 @@ class EnigMedApp:
         self.cours_prof_edit_id = cours_id
         form_frame = tk.Frame(self.cours_prof_container, bg=COLORS['bg_primary'])
         form_frame.pack(fill='both', expand=True, padx=20)
-        tk.Label(form_frame, text="✏️ Modifier le contenu du cours", font=FONTS['h2'], fg=COLORS['accent'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(0, 15))
-        tk.Label(form_frame, text="Contenu du cours:", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text="✏️ Modifier le contenu du cours", font=FONTS['h2'], fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(0, 15))
+        tk.Label(form_frame, text="Contenu du cours:", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         self.cours_prof_contenu_edit = scrolledtext.ScrolledText(form_frame, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1, height=15)
         self.cours_prof_contenu_edit.pack(fill='x', pady=(5, 10))
         self.cours_prof_contenu_edit.insert('1.0', contenu)
         btn_frame = tk.Frame(form_frame, bg=COLORS['bg_primary'])
         btn_frame.pack(pady=15)
         tk.Button(btn_frame, text="💾 Enregistrer", command=self.sauvegarder_modif_cours_prof, font=FONTS['body'], bg=COLORS['accent'], fg='white', bd=0, padx=30, pady=8, cursor='hand2').pack(side='left', padx=5)
-        tk.Button(btn_frame, text="❌ Annuler", command=self.show_cours_prof, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_secondary'], bd=1, padx=30, pady=8, cursor='hand2').pack(side='left', padx=5)
+        tk.Button(btn_frame, text="❌ Annuler", command=self.show_cours_prof, font=FONTS['body'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, padx=30, pady=8, cursor='hand2').pack(side='left', padx=5)
     
     def sauvegarder_modif_cours_prof(self):
         contenu = self.cours_prof_contenu_edit.get('1.0', tk.END).strip()
@@ -1110,14 +1026,9 @@ class EnigMedApp:
     # ========== PROF - QCM ==========
     def show_qcm_prof(self):
         self.clear_main()
-        # Bouton Retour contextuel
-        self._previous_page = self.show_accueil
-        retour_btn = tk.Button(self.main_frame, text="← Retour", command=self._previous_page, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_secondary'], bd=1, padx=15, pady=5, cursor='hand2')
-        retour_btn.pack(anchor='w', pady=(0, 10))
-        
         header_frame = tk.Frame(self.main_frame, bg=COLORS['bg_primary'])
         header_frame.pack(fill='x', pady=(0, 20))
-        tk.Label(header_frame, text="📝 Gestion des QCM", font=FONTS['h2'], fg=COLORS['accent'], bg=COLORS['bg_primary']).pack(side='left')
+        tk.Label(header_frame, text="📝 Gestion des QCM", font=FONTS['h2'], fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack(side='left')
         tk.Button(header_frame, text="+ Ajouter un QCM", command=self.afficher_form_ajout_qcm_prof, font=FONTS['small'], bg=COLORS['accent'], fg='white', bd=0, padx=15, pady=5, cursor='hand2').pack(side='right')
         self.qcm_prof_container = tk.Frame(self.main_frame, bg=COLORS['bg_primary'])
         self.qcm_prof_container.pack(fill='both', expand=True)
@@ -1138,32 +1049,32 @@ class EnigMedApp:
             tk.Label(content_frame, text=f"Matière: {q[2]}", font=FONTS['small'], fg=COLORS['text_muted'], bg=COLORS['bg_card']).pack(anchor='w')
             btn_frame = tk.Frame(content_frame, bg=COLORS['bg_card'])
             btn_frame.pack(anchor='w', pady=(10,0))
-            tk.Button(btn_frame, text="✏️ Modifier", command=lambda qid=q[0], nom=q[1], mat=q[2], qs=q[3], rs=q[4]: self.afficher_form_modifier_qcm_prof(qid, nom, mat, qs, rs), font=FONTS['small'], bg=COLORS['bg_card'], fg=COLORS['warning'], bd=1, padx=12, pady=3, cursor='hand2').pack(side='left', padx=5)
-            tk.Button(btn_frame, text="📁 Archiver", command=lambda qid=q[0], nom=q[1]: self.archiver_qcm_prof(qid, nom), font=FONTS['small'], bg=COLORS['bg_card'], fg=COLORS['accent'], bd=1, padx=12, pady=3, cursor='hand2').pack(side='left', padx=5)
-            tk.Button(btn_frame, text="🗑️ Supprimer déf.", command=lambda qid=q[0], nom=q[1]: self.supprimer_qcm_prof(qid, nom), font=FONTS['small'], bg=COLORS['bg_card'], fg=COLORS['danger'], bd=1, padx=12, pady=3, cursor='hand2').pack(side='left', padx=5)
+            tk.Button(btn_frame, text="✏️ Modifier", command=lambda qid=q[0], nom=q[1], mat=q[2], qs=q[3], rs=q[4]: self.afficher_form_modifier_qcm_prof(qid, nom, mat, qs, rs), font=FONTS['small'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, padx=12, pady=3, cursor='hand2').pack(side='left', padx=5)
+            tk.Button(btn_frame, text="📁 Archiver", command=lambda qid=q[0], nom=q[1]: self.archiver_qcm_prof(qid, nom), font=FONTS['small'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, padx=12, pady=3, cursor='hand2').pack(side='left', padx=5)
+            tk.Button(btn_frame, text="🗑️ Supprimer déf.", command=lambda qid=q[0], nom=q[1]: self.supprimer_qcm_prof(qid, nom), font=FONTS['small'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, padx=12, pady=3, cursor='hand2').pack(side='left', padx=5)
 
     def afficher_form_ajout_qcm_prof(self):
         for widget in self.qcm_prof_container.winfo_children(): widget.destroy()
         form_frame = tk.Frame(self.qcm_prof_container, bg=COLORS['bg_primary'])
         form_frame.pack(fill='both', expand=True, padx=20)
-        tk.Label(form_frame, text="➕ Ajouter un QCM", font=FONTS['h2'], fg=COLORS['accent'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(0, 15))
-        tk.Label(form_frame, text="Nom du QCM:", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text="➕ Ajouter un QCM", font=FONTS['h2'], fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(0, 15))
+        tk.Label(form_frame, text="Nom du QCM:", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         self.qcm_prof_nom_entry = tk.Entry(form_frame, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1)
         self.qcm_prof_nom_entry.pack(fill='x', pady=(5, 10))
-        tk.Label(form_frame, text="Matière:", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text="Matière:", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         matieres = [m[1] for m in self.db.get_matieres()]
         self.qcm_prof_matiere_combo = ttk.Combobox(form_frame, values=matieres, font=FONTS['body'], state='readonly')
         self.qcm_prof_matiere_combo.pack(fill='x', pady=(5, 10))
-        tk.Label(form_frame, text="Questions (une par ligne):", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text="Questions (une par ligne):", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         self.qcm_prof_questions_text = scrolledtext.ScrolledText(form_frame, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1, height=5)
         self.qcm_prof_questions_text.pack(fill='x', pady=(5, 10))
-        tk.Label(form_frame, text="Réponses (une par ligne, même ordre):", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text="Réponses (une par ligne, même ordre):", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         self.qcm_prof_reponses_text = scrolledtext.ScrolledText(form_frame, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1, height=5)
         self.qcm_prof_reponses_text.pack(fill='x', pady=(5, 10))
         btn_frame = tk.Frame(form_frame, bg=COLORS['bg_primary'])
         btn_frame.pack(pady=15)
         tk.Button(btn_frame, text="✅ Ajouter", command=self.sauvegarder_ajout_qcm_prof, font=FONTS['body'], bg=COLORS['accent'], fg='white', bd=0, padx=30, pady=8, cursor='hand2').pack(side='left', padx=5)
-        tk.Button(btn_frame, text="❌ Annuler", command=self.show_qcm_prof, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_secondary'], bd=1, padx=30, pady=8, cursor='hand2').pack(side='left', padx=5)
+        tk.Button(btn_frame, text="❌ Annuler", command=self.show_qcm_prof, font=FONTS['body'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, padx=30, pady=8, cursor='hand2').pack(side='left', padx=5)
     
     def sauvegarder_ajout_qcm_prof(self):
         nom = self.qcm_prof_nom_entry.get().strip()
@@ -1182,28 +1093,28 @@ class EnigMedApp:
         self.qcm_prof_edit_id = qcm_id
         form_frame = tk.Frame(self.qcm_prof_container, bg=COLORS['bg_primary'])
         form_frame.pack(fill='both', expand=True, padx=20)
-        tk.Label(form_frame, text=f"✏️ Modifier: {nom}", font=FONTS['h2'], fg=COLORS['accent'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(0, 15))
-        tk.Label(form_frame, text="Nom du QCM:", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text=f"✏️ Modifier: {nom}", font=FONTS['h2'], fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(0, 15))
+        tk.Label(form_frame, text="Nom du QCM:", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         self.qcm_prof_nom_edit = tk.Entry(form_frame, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1)
         self.qcm_prof_nom_edit.pack(fill='x', pady=(5, 10))
         self.qcm_prof_nom_edit.insert(0, nom)
-        tk.Label(form_frame, text="Matière:", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text="Matière:", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         matieres = [m[1] for m in self.db.get_matieres()]
         self.qcm_prof_matiere_edit = ttk.Combobox(form_frame, values=matieres, font=FONTS['body'], state='readonly')
         self.qcm_prof_matiere_edit.pack(fill='x', pady=(5, 10))
         self.qcm_prof_matiere_edit.set(matiere)
-        tk.Label(form_frame, text="Questions (une par ligne):", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text="Questions (une par ligne):", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         self.qcm_prof_questions_edit = scrolledtext.ScrolledText(form_frame, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1, height=5)
         self.qcm_prof_questions_edit.pack(fill='x', pady=(5, 10))
         self.qcm_prof_questions_edit.insert('1.0', questions)
-        tk.Label(form_frame, text="Réponses (une par ligne, même ordre):", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text="Réponses (une par ligne, même ordre):", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         self.qcm_prof_reponses_edit = scrolledtext.ScrolledText(form_frame, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1, height=5)
         self.qcm_prof_reponses_edit.pack(fill='x', pady=(5, 10))
         self.qcm_prof_reponses_edit.insert('1.0', reponses)
         btn_frame = tk.Frame(form_frame, bg=COLORS['bg_primary'])
         btn_frame.pack(pady=15)
         tk.Button(btn_frame, text="💾 Enregistrer", command=self.sauvegarder_modif_qcm_prof, font=FONTS['body'], bg=COLORS['accent'], fg='white', bd=0, padx=30, pady=8, cursor='hand2').pack(side='left', padx=5)
-        tk.Button(btn_frame, text="❌ Annuler", command=self.show_qcm_prof, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_secondary'], bd=1, padx=30, pady=8, cursor='hand2').pack(side='left', padx=5)
+        tk.Button(btn_frame, text="❌ Annuler", command=self.show_qcm_prof, font=FONTS['body'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, padx=30, pady=8, cursor='hand2').pack(side='left', padx=5)
     
     def sauvegarder_modif_qcm_prof(self):
         nom = self.qcm_prof_nom_edit.get().strip()
@@ -1233,14 +1144,9 @@ class EnigMedApp:
     # ========== PROF - MINI-JEUX ==========
     def show_mini_jeux_prof(self):
         self.clear_main()
-        # Bouton Retour contextuel
-        self._previous_page = self.show_accueil
-        retour_btn = tk.Button(self.main_frame, text="← Retour", command=self._previous_page, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_secondary'], bd=1, padx=15, pady=5, cursor='hand2')
-        retour_btn.pack(anchor='w', pady=(0, 10))
-        
         header_frame = tk.Frame(self.main_frame, bg=COLORS['bg_primary'])
         header_frame.pack(fill='x', pady=(0, 20))
-        tk.Label(header_frame, text="🎮 Gestion des mini-jeux", font=FONTS['h2'], fg=COLORS['accent'], bg=COLORS['bg_primary']).pack(side='left')
+        tk.Label(header_frame, text="🎮 Gestion des mini-jeux", font=FONTS['h2'], fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack(side='left')
         tk.Button(header_frame, text="+ Ajouter un mini-jeu", command=self.afficher_form_ajout_mini_jeu, font=FONTS['small'], bg=COLORS['accent'], fg='white', bd=0, padx=15, pady=5, cursor='hand2').pack(side='right')
         self.mini_jeux_container = tk.Frame(self.main_frame, bg=COLORS['bg_primary'])
         self.mini_jeux_container.pack(fill='both', expand=True)
@@ -1261,37 +1167,37 @@ class EnigMedApp:
             tk.Label(content_frame, text=f"{jeu[2]} | Matière: {jeu[3]} | Niveau: {jeu[4]}", font=FONTS['small'], fg=COLORS['text_muted'], bg=COLORS['bg_card']).pack(anchor='w')
             btn_frame = tk.Frame(content_frame, bg=COLORS['bg_card'])
             btn_frame.pack(anchor='w', pady=(10,0))
-            tk.Button(btn_frame, text="✏️ Modifier", command=lambda jid=jeu[0], nom=jeu[1], desc=jeu[2], mat=jeu[3], niv=jeu[4], q=jeu[5], r=jeu[6]: self.afficher_form_modifier_mini_jeu(jid, nom, desc, mat, niv, q, r), font=FONTS['small'], bg=COLORS['bg_card'], fg=COLORS['warning'], bd=1, padx=12, pady=3, cursor='hand2').pack(side='left', padx=5)
-            tk.Button(btn_frame, text="🗑️ Supprimer", command=lambda jid=jeu[0], nom=jeu[1]: self.supprimer_mini_jeu(jid, nom), font=FONTS['small'], bg=COLORS['bg_card'], fg=COLORS['danger'], bd=1, padx=12, pady=3, cursor='hand2').pack(side='left', padx=5)
+            tk.Button(btn_frame, text="✏️ Modifier", command=lambda jid=jeu[0], nom=jeu[1], desc=jeu[2], mat=jeu[3], niv=jeu[4], q=jeu[5], r=jeu[6]: self.afficher_form_modifier_mini_jeu(jid, nom, desc, mat, niv, q, r), font=FONTS['small'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, padx=12, pady=3, cursor='hand2').pack(side='left', padx=5)
+            tk.Button(btn_frame, text="🗑️ Supprimer", command=lambda jid=jeu[0], nom=jeu[1]: self.supprimer_mini_jeu(jid, nom), font=FONTS['small'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, padx=12, pady=3, cursor='hand2').pack(side='left', padx=5)
     
     def afficher_form_ajout_mini_jeu(self):
         for widget in self.mini_jeux_container.winfo_children(): widget.destroy()
         form_frame = tk.Frame(self.mini_jeux_container, bg=COLORS['bg_primary'])
         form_frame.pack(fill='both', expand=True, padx=20)
-        tk.Label(form_frame, text="➕ Ajouter un mini-jeu", font=FONTS['h2'], fg=COLORS['accent'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(0, 15))
-        tk.Label(form_frame, text="Nom du mini-jeu:", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text="➕ Ajouter un mini-jeu", font=FONTS['h2'], fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(0, 15))
+        tk.Label(form_frame, text="Nom du mini-jeu:", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         self.mini_jeu_nom_entry = tk.Entry(form_frame, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1)
         self.mini_jeu_nom_entry.pack(fill='x', pady=(5, 10))
-        tk.Label(form_frame, text="Description:", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text="Description:", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         self.mini_jeu_desc_entry = tk.Entry(form_frame, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1)
         self.mini_jeu_desc_entry.pack(fill='x', pady=(5, 10))
-        tk.Label(form_frame, text="Matière:", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text="Matière:", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         matieres = [m[1] for m in self.db.get_matieres()]
         self.mini_jeu_matiere_combo = ttk.Combobox(form_frame, values=matieres, font=FONTS['body'], state='readonly')
         self.mini_jeu_matiere_combo.pack(fill='x', pady=(5, 10))
-        tk.Label(form_frame, text="Niveau:", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text="Niveau:", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         self.mini_jeu_niveau_combo = ttk.Combobox(form_frame, values=["Facile", "Moyen", "Difficile"], font=FONTS['body'], state='readonly')
         self.mini_jeu_niveau_combo.pack(fill='x', pady=(5, 10))
-        tk.Label(form_frame, text="Questions (une par ligne):", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text="Questions (une par ligne):", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         self.mini_jeu_questions_text = scrolledtext.ScrolledText(form_frame, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1, height=5)
         self.mini_jeu_questions_text.pack(fill='x', pady=(5, 10))
-        tk.Label(form_frame, text="Réponses (une par ligne, même ordre):", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text="Réponses (une par ligne, même ordre):", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         self.mini_jeu_reponses_text = scrolledtext.ScrolledText(form_frame, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1, height=5)
         self.mini_jeu_reponses_text.pack(fill='x', pady=(5, 10))
         btn_frame = tk.Frame(form_frame, bg=COLORS['bg_primary'])
         btn_frame.pack(pady=15)
         tk.Button(btn_frame, text="✅ Ajouter", command=self.sauvegarder_mini_jeu, font=FONTS['body'], bg=COLORS['accent'], fg='white', bd=0, padx=30, pady=8, cursor='hand2').pack(side='left', padx=5)
-        tk.Button(btn_frame, text="❌ Annuler", command=self.show_mini_jeux_prof, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_secondary'], bd=1, padx=30, pady=8, cursor='hand2').pack(side='left', padx=5)
+        tk.Button(btn_frame, text="❌ Annuler", command=self.show_mini_jeux_prof, font=FONTS['body'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, padx=30, pady=8, cursor='hand2').pack(side='left', padx=5)
     
     def sauvegarder_mini_jeu(self):
         nom = self.mini_jeu_nom_entry.get().strip()
@@ -1317,36 +1223,36 @@ class EnigMedApp:
         self.mini_jeu_edit_id = jeu_id
         form_frame = tk.Frame(self.mini_jeux_container, bg=COLORS['bg_primary'])
         form_frame.pack(fill='both', expand=True, padx=20)
-        tk.Label(form_frame, text=f"✏️ Modifier: {nom}", font=FONTS['h2'], fg=COLORS['accent'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(0, 15))
-        tk.Label(form_frame, text="Nom du mini-jeu:", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text=f"✏️ Modifier: {nom}", font=FONTS['h2'], fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(0, 15))
+        tk.Label(form_frame, text="Nom du mini-jeu:", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         self.mini_jeu_nom_edit = tk.Entry(form_frame, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1)
         self.mini_jeu_nom_edit.pack(fill='x', pady=(5, 10))
         self.mini_jeu_nom_edit.insert(0, nom)
-        tk.Label(form_frame, text="Description:", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text="Description:", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         self.mini_jeu_desc_edit = tk.Entry(form_frame, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1)
         self.mini_jeu_desc_edit.pack(fill='x', pady=(5, 10))
         self.mini_jeu_desc_edit.insert(0, description)
-        tk.Label(form_frame, text="Matière:", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text="Matière:", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         matieres = [m[1] for m in self.db.get_matieres()]
         self.mini_jeu_matiere_edit = ttk.Combobox(form_frame, values=matieres, font=FONTS['body'], state='readonly')
         self.mini_jeu_matiere_edit.pack(fill='x', pady=(5, 10))
         self.mini_jeu_matiere_edit.set(matiere)
-        tk.Label(form_frame, text="Niveau:", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text="Niveau:", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         self.mini_jeu_niveau_edit = ttk.Combobox(form_frame, values=["Facile", "Moyen", "Difficile"], font=FONTS['body'], state='readonly')
         self.mini_jeu_niveau_edit.pack(fill='x', pady=(5, 10))
         self.mini_jeu_niveau_edit.set(niveau)
-        tk.Label(form_frame, text="Questions (une par ligne):", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text="Questions (une par ligne):", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         self.mini_jeu_questions_edit = scrolledtext.ScrolledText(form_frame, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1, height=5)
         self.mini_jeu_questions_edit.pack(fill='x', pady=(5, 10))
         self.mini_jeu_questions_edit.insert('1.0', questions)
-        tk.Label(form_frame, text="Réponses (une par ligne, même ordre):", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text="Réponses (une par ligne, même ordre):", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         self.mini_jeu_reponses_edit = scrolledtext.ScrolledText(form_frame, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1, height=5)
         self.mini_jeu_reponses_edit.pack(fill='x', pady=(5, 10))
         self.mini_jeu_reponses_edit.insert('1.0', reponses)
         btn_frame = tk.Frame(form_frame, bg=COLORS['bg_primary'])
         btn_frame.pack(pady=15)
         tk.Button(btn_frame, text="💾 Enregistrer", command=self.sauvegarder_mini_jeu_edit, font=FONTS['body'], bg=COLORS['accent'], fg='white', bd=0, padx=30, pady=8, cursor='hand2').pack(side='left', padx=5)
-        tk.Button(btn_frame, text="❌ Annuler", command=self.show_mini_jeux_prof, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_secondary'], bd=1, padx=30, pady=8, cursor='hand2').pack(side='left', padx=5)
+        tk.Button(btn_frame, text="❌ Annuler", command=self.show_mini_jeux_prof, font=FONTS['body'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, padx=30, pady=8, cursor='hand2').pack(side='left', padx=5)
     
     def sauvegarder_mini_jeu_edit(self):
         nom = self.mini_jeu_nom_edit.get().strip()
@@ -1376,14 +1282,9 @@ class EnigMedApp:
     # ========== PROF - ENQUÊTES ==========
     def show_enquetes_prof(self):
         self.clear_main()
-        # Bouton Retour contextuel
-        self._previous_page = self.show_accueil
-        retour_btn = tk.Button(self.main_frame, text="← Retour", command=self._previous_page, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_secondary'], bd=1, padx=15, pady=5, cursor='hand2')
-        retour_btn.pack(anchor='w', pady=(0, 10))
-        
         header_frame = tk.Frame(self.main_frame, bg=COLORS['bg_primary'])
         header_frame.pack(fill='x', pady=(0, 20))
-        tk.Label(header_frame, text="🕵️ Gestion des enquêtes", font=FONTS['h2'], fg=COLORS['accent'], bg=COLORS['bg_primary']).pack(side='left')
+        tk.Label(header_frame, text="🕵️ Gestion des enquêtes", font=FONTS['h2'], fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack(side='left')
         tk.Button(header_frame, text="+ Ajouter une enquête", command=self.afficher_form_ajout_enquete, font=FONTS['small'], bg=COLORS['accent'], fg='white', bd=0, padx=15, pady=5, cursor='hand2').pack(side='right')
         self.enquetes_container = tk.Frame(self.main_frame, bg=COLORS['bg_primary'])
         self.enquetes_container.pack(fill='both', expand=True)
@@ -1404,38 +1305,38 @@ class EnigMedApp:
             tk.Label(content_frame, text=f"{e[2]} | Matière: {e[3] or 'Toutes'} | Niveau: {e[4]}", font=FONTS['small'], fg=COLORS['text_muted'], bg=COLORS['bg_card']).pack(anchor='w')
             btn_frame = tk.Frame(content_frame, bg=COLORS['bg_card'])
             btn_frame.pack(anchor='w', pady=(10,0))
-            tk.Button(btn_frame, text="✏️ Modifier", command=lambda eid=e[0], titre=e[1], desc=e[2], mat=e[3], niv=e[4], etapes=e[5], sol=e[6]: self.afficher_form_modifier_enquete(eid, titre, desc, mat, niv, etapes, sol), font=FONTS['small'], bg=COLORS['bg_card'], fg=COLORS['warning'], bd=1, padx=12, pady=3, cursor='hand2').pack(side='left', padx=5)
-            tk.Button(btn_frame, text="🗑️ Supprimer", command=lambda eid=e[0], titre=e[1]: self.supprimer_enquete(eid, titre), font=FONTS['small'], bg=COLORS['bg_card'], fg=COLORS['danger'], bd=1, padx=12, pady=3, cursor='hand2').pack(side='left', padx=5)
+            tk.Button(btn_frame, text="✏️ Modifier", command=lambda eid=e[0], titre=e[1], desc=e[2], mat=e[3], niv=e[4], etapes=e[5], sol=e[6]: self.afficher_form_modifier_enquete(eid, titre, desc, mat, niv, etapes, sol), font=FONTS['small'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, padx=12, pady=3, cursor='hand2').pack(side='left', padx=5)
+            tk.Button(btn_frame, text="🗑️ Supprimer", command=lambda eid=e[0], titre=e[1]: self.supprimer_enquete(eid, titre), font=FONTS['small'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, padx=12, pady=3, cursor='hand2').pack(side='left', padx=5)
     
     def afficher_form_ajout_enquete(self):
         for widget in self.enquetes_container.winfo_children(): widget.destroy()
         form_frame = tk.Frame(self.enquetes_container, bg=COLORS['bg_primary'])
         form_frame.pack(fill='both', expand=True, padx=20)
-        tk.Label(form_frame, text="➕ Ajouter une enquête", font=FONTS['h2'], fg=COLORS['accent'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(0, 15))
-        tk.Label(form_frame, text="Titre:", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text="➕ Ajouter une enquête", font=FONTS['h2'], fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(0, 15))
+        tk.Label(form_frame, text="Titre:", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         self.enquete_titre_entry = tk.Entry(form_frame, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1)
         self.enquete_titre_entry.pack(fill='x', pady=(5, 10))
-        tk.Label(form_frame, text="Description:", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text="Description:", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         self.enquete_desc_entry = tk.Entry(form_frame, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1)
         self.enquete_desc_entry.pack(fill='x', pady=(5, 10))
-        tk.Label(form_frame, text="Matière (optionnelle):", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text="Matière (optionnelle):", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         matieres = ["Toutes"] + [m[1] for m in self.db.get_matieres()]
         self.enquete_matiere_combo = ttk.Combobox(form_frame, values=matieres, font=FONTS['body'], state='readonly')
         self.enquete_matiere_combo.pack(fill='x', pady=(5, 10))
         self.enquete_matiere_combo.set("Toutes")
-        tk.Label(form_frame, text="Niveau:", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text="Niveau:", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         self.enquete_niveau_combo = ttk.Combobox(form_frame, values=["Facile", "Moyen", "Difficile"], font=FONTS['body'], state='readonly')
         self.enquete_niveau_combo.pack(fill='x', pady=(5, 10))
-        tk.Label(form_frame, text="Étapes (une par ligne):", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text="Étapes (une par ligne):", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         self.enquete_etapes_text = scrolledtext.ScrolledText(form_frame, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1, height=8)
         self.enquete_etapes_text.pack(fill='x', pady=(5, 10))
-        tk.Label(form_frame, text="Solution (mot-clé):", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text="Solution (mot-clé):", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         self.enquete_solution_entry = tk.Entry(form_frame, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1)
         self.enquete_solution_entry.pack(fill='x', pady=(5, 10))
         btn_frame = tk.Frame(form_frame, bg=COLORS['bg_primary'])
         btn_frame.pack(pady=15)
         tk.Button(btn_frame, text="✅ Ajouter", command=self.sauvegarder_enquete, font=FONTS['body'], bg=COLORS['accent'], fg='white', bd=0, padx=30, pady=8, cursor='hand2').pack(side='left', padx=5)
-        tk.Button(btn_frame, text="❌ Annuler", command=self.show_enquetes_prof, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_secondary'], bd=1, padx=30, pady=8, cursor='hand2').pack(side='left', padx=5)
+        tk.Button(btn_frame, text="❌ Annuler", command=self.show_enquetes_prof, font=FONTS['body'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, padx=30, pady=8, cursor='hand2').pack(side='left', padx=5)
     
     def sauvegarder_enquete(self):
         titre = self.enquete_titre_entry.get().strip()
@@ -1458,36 +1359,36 @@ class EnigMedApp:
         self.enquete_edit_id = enquete_id
         form_frame = tk.Frame(self.enquetes_container, bg=COLORS['bg_primary'])
         form_frame.pack(fill='both', expand=True, padx=20)
-        tk.Label(form_frame, text=f"✏️ Modifier: {titre}", font=FONTS['h2'], fg=COLORS['accent'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(0, 15))
-        tk.Label(form_frame, text="Titre:", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text=f"✏️ Modifier: {titre}", font=FONTS['h2'], fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(0, 15))
+        tk.Label(form_frame, text="Titre:", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         self.enquete_titre_edit = tk.Entry(form_frame, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1)
         self.enquete_titre_edit.pack(fill='x', pady=(5, 10))
         self.enquete_titre_edit.insert(0, titre)
-        tk.Label(form_frame, text="Description:", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text="Description:", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         self.enquete_desc_edit = tk.Entry(form_frame, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1)
         self.enquete_desc_edit.pack(fill='x', pady=(5, 10))
         self.enquete_desc_edit.insert(0, description)
-        tk.Label(form_frame, text="Matière:", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text="Matière:", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         matieres = ["Toutes"] + [m[1] for m in self.db.get_matieres()]
         self.enquete_matiere_edit = ttk.Combobox(form_frame, values=matieres, font=FONTS['body'], state='readonly')
         self.enquete_matiere_edit.pack(fill='x', pady=(5, 10))
         self.enquete_matiere_edit.set(matiere if matiere else "Toutes")
-        tk.Label(form_frame, text="Niveau:", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text="Niveau:", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         self.enquete_niveau_edit = ttk.Combobox(form_frame, values=["Facile", "Moyen", "Difficile"], font=FONTS['body'], state='readonly')
         self.enquete_niveau_edit.pack(fill='x', pady=(5, 10))
         self.enquete_niveau_edit.set(niveau)
-        tk.Label(form_frame, text="Étapes (une par ligne):", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text="Étapes (une par ligne):", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         self.enquete_etapes_edit = scrolledtext.ScrolledText(form_frame, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1, height=8)
         self.enquete_etapes_edit.pack(fill='x', pady=(5, 10))
         self.enquete_etapes_edit.insert('1.0', etapes)
-        tk.Label(form_frame, text="Solution (mot-clé):", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
+        tk.Label(form_frame, text="Solution (mot-clé):", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(anchor='w')
         self.enquete_solution_edit = tk.Entry(form_frame, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1)
         self.enquete_solution_edit.pack(fill='x', pady=(5, 10))
         self.enquete_solution_edit.insert(0, solution)
         btn_frame = tk.Frame(form_frame, bg=COLORS['bg_primary'])
         btn_frame.pack(pady=15)
         tk.Button(btn_frame, text="💾 Enregistrer", command=self.sauvegarder_enquete_edit, font=FONTS['body'], bg=COLORS['accent'], fg='white', bd=0, padx=30, pady=8, cursor='hand2').pack(side='left', padx=5)
-        tk.Button(btn_frame, text="❌ Annuler", command=self.show_enquetes_prof, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_secondary'], bd=1, padx=30, pady=8, cursor='hand2').pack(side='left', padx=5)
+        tk.Button(btn_frame, text="❌ Annuler", command=self.show_enquetes_prof, font=FONTS['body'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, padx=30, pady=8, cursor='hand2').pack(side='left', padx=5)
     
     def sauvegarder_enquete_edit(self):
         titre = self.enquete_titre_edit.get().strip()
@@ -1514,15 +1415,10 @@ class EnigMedApp:
     # ========== PROF - STATS ÉTUDIANTS ==========
     def show_stats_prof(self):
         self.clear_main()
-        # Bouton Retour contextuel
-        self._previous_page = self.show_accueil
-        retour_btn = tk.Button(self.main_frame, text="← Retour", command=self._previous_page, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_secondary'], bd=1, padx=15, pady=5, cursor='hand2')
-        retour_btn.pack(anchor='w', pady=(0, 10))
-        
-        tk.Label(self.main_frame, text="📊 Statistiques des étudiants", font=FONTS['h2'], fg=COLORS['accent'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(0, 20))
+        tk.Label(self.main_frame, text="📊 Statistiques des étudiants", font=FONTS['h2'], fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(0, 20))
         search_frame = tk.Frame(self.main_frame, bg=COLORS['bg_primary'])
         search_frame.pack(fill='x', pady=(0, 15))
-        tk.Label(search_frame, text="Rechercher un étudiant :", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(side='left', padx=(0,10))
+        tk.Label(search_frame, text="Rechercher un étudiant :", font=FONTS['body'], fg=COLORS['text_muted'], bg=COLORS['bg_primary']).pack(side='left', padx=(0,10))
         search_entry = tk.Entry(search_frame, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1, width=25)
         search_entry.pack(side='left')
         def rechercher():
@@ -1532,7 +1428,7 @@ class EnigMedApp:
             else:
                 self.afficher_stats_etudiants()
         tk.Button(search_frame, text="🔍 Rechercher", command=rechercher, font=FONTS['small'], bg=COLORS['accent'], fg='white', bd=0, padx=15, pady=3, cursor='hand2').pack(side='left', padx=5)
-        tk.Button(search_frame, text="📊 Tous", command=lambda: self.afficher_stats_etudiants(), font=FONTS['small'], bg=COLORS['bg_card'], fg=COLORS['text_secondary'], bd=1, padx=15, pady=3, cursor='hand2').pack(side='left', padx=5)
+        tk.Button(search_frame, text="📊 Tous", command=lambda: self.afficher_stats_etudiants(), font=FONTS['small'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, padx=15, pady=3, cursor='hand2').pack(side='left', padx=5)
         self.stats_container = tk.Frame(self.main_frame, bg=COLORS['bg_primary'])
         self.stats_container.pack(fill='both', expand=True)
         self.afficher_stats_etudiants()
@@ -1550,7 +1446,7 @@ class EnigMedApp:
         header_frame.pack(fill='x', pady=(0, 5))
         headers = ["👤 Nom", "📧 Email", "📚 Cours", "📝 QCM", "🎯 Score", "🎮 Jeux"]
         for i, h in enumerate(headers):
-            tk.Label(header_frame, text=h, font=FONTS['h3'], fg=COLORS['accent'], bg=COLORS['bg_card'], width=15 if i==0 else 12).pack(side='left', padx=5, pady=5)
+            tk.Label(header_frame, text=h, font=FONTS['h3'], fg=COLORS['text_primary'], bg=COLORS['bg_card'], width=15 if i==0 else 12).pack(side='left', padx=5, pady=5)
         for e in resultats:
             card = tk.Frame(self.stats_container, bg=COLORS['bg_card'], relief='solid', bd=1)
             card.pack(fill='x', pady=2)
@@ -1566,12 +1462,7 @@ class EnigMedApp:
     # ========== ADMIN - ARCHIVES ==========
     def show_archives_admin(self):
         self.clear_main()
-        # Bouton Retour contextuel
-        self._previous_page = self.show_accueil
-        retour_btn = tk.Button(self.main_frame, text="← Retour", command=self._previous_page, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_secondary'], bd=1, padx=15, pady=5, cursor='hand2')
-        retour_btn.pack(anchor='w', pady=(0, 10))
-        
-        tk.Label(self.main_frame, text="📁 Gestion des archives", font=FONTS['h2'], fg=COLORS['accent'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(0, 20))
+        tk.Label(self.main_frame, text="📁 Gestion des archives", font=FONTS['h2'], fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(0, 20))
         archives_container = tk.Frame(self.main_frame, bg=COLORS['bg_primary'])
         archives_container.pack(fill='both', expand=True)
         archives = self.db.get_archives()
@@ -1589,8 +1480,8 @@ class EnigMedApp:
             tk.Label(content_frame, text=f"{type_label} - Archivé le {arch[4]}", font=FONTS['small'], fg=COLORS['text_muted'], bg=COLORS['bg_card']).pack(anchor='w')
             btn_frame = tk.Frame(content_frame, bg=COLORS['bg_card'])
             btn_frame.pack(anchor='w', pady=(5,0))
-            tk.Button(btn_frame, text="↩️ Restaurer", command=lambda aid=arch[0], item_type=arch[1], item_id=arch[2]: self.restaurer_archive_admin(aid, item_type, item_id), font=FONTS['small'], bg=COLORS['success'], fg='white', bd=0, padx=10, pady=2, cursor='hand2').pack(side='left', padx=5)
-            tk.Button(btn_frame, text="🗑️ Supprimer définitivement", command=lambda aid=arch[0], item_type=arch[1], item_id=arch[2]: self.supprimer_archive_def(aid, item_type, item_id), font=FONTS['small'], bg=COLORS['danger'], fg='white', bd=0, padx=10, pady=2, cursor='hand2').pack(side='left', padx=5)
+            tk.Button(btn_frame, text="↩️ Restaurer", command=lambda aid=arch[0], item_type=arch[1], item_id=arch[2]: self.restaurer_archive_admin(aid, item_type, item_id), font=FONTS['small'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, padx=10, pady=2, cursor='hand2').pack(side='left', padx=5)
+            tk.Button(btn_frame, text="🗑️ Supprimer définitivement", command=lambda aid=arch[0], item_type=arch[1], item_id=arch[2]: self.supprimer_archive_def(aid, item_type, item_id), font=FONTS['small'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, padx=10, pady=2, cursor='hand2').pack(side='left', padx=5)
     
     def restaurer_archive_admin(self, archive_id, item_type, item_id):
         if item_type == 'cours':
@@ -1611,18 +1502,9 @@ class EnigMedApp:
             messagebox.showinfo("Supprimé", f"{item_type.capitalize()} supprimé définitivement.")
             self.show_archives_admin()
 
-    # ========== EXPLORER (MATIÈRES SCIENTIFIQUES VISUELLES - VERTICAL) ==========
+    # ========== EXPLORER ==========
     def show_explorer(self):
         self.clear_main()
-        # Bouton Retour contextuel (s'il vient d'ailleurs, il retourne à la page précédente)
-        if self._previous_page is None or self._previous_page == self.show_accueil:
-            retour_cmd = self.show_accueil
-        else:
-            retour_cmd = self._previous_page
-        
-        retour_btn = tk.Button(self.main_frame, text="← Retour", command=retour_cmd, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_secondary'], bd=1, padx=15, pady=5, cursor='hand2')
-        retour_btn.pack(anchor='w', pady=(0, 10))
-        
         tk.Label(self.main_frame, text="🌍 Explorer", font=FONTS['h1'], fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(0, 20))
         
         map_frame = tk.Frame(self.main_frame, bg=COLORS['bg_primary'])
@@ -1635,51 +1517,39 @@ class EnigMedApp:
             ("🌌 Physique", "Étude des lois fondamentales de l'univers.\n\n• Mécanique et cinématique.\n• Énergie et thermodynamique.\n• Optique et électricité.", self.show_mini_jeux_etudiant)
         ]
         
-        # Grille verticale pour permettre un meilleur slider
         grid_frame = tk.Frame(map_frame, bg=COLORS['bg_primary'])
         grid_frame.pack(fill='both', expand=True, pady=10)
         
         for icon_nom, desc, command in matieres_visuelles:
-            # Séparation de l'icône et du nom
             icon, nom = icon_nom.split(" ", 1)
             
-            # Carte cliquable entière avec dégradé visuel
-            card = tk.Frame(grid_frame, bg=COLORS['bg_card'], relief='solid', bd=1, height=200, cursor='hand2')
-            card.pack(fill='x', pady=10, padx=20)
+            card = tk.Frame(grid_frame, bg=COLORS['bg_card'], relief='solid', bd=1, height=150, cursor='hand2')
+            card.pack(fill='x', pady=8, padx=20)
             
-            # Rendre la carte entière cliquable
             def make_callback(cmd):
                 return lambda e: cmd()
             card.bind("<Button-1>", make_callback(command))
-            # Effet au survol
             card.bind("<Enter>", lambda e, c=card: c.configure(bg=COLORS['bg_card_hover']))
             card.bind("<Leave>", lambda e, c=card: c.configure(bg=COLORS['bg_card']))
             
             content_inner = tk.Frame(card, bg=COLORS['bg_card'])
-            content_inner.pack(expand=True, fill='both', padx=20, pady=10)
+            content_inner.pack(fill='both', expand=True, padx=15, pady=10)
             
-            # Partie gauche : Icône + Nom
             left_frame = tk.Frame(content_inner, bg=COLORS['bg_card'])
-            left_frame.pack(side='left', padx=(0, 20))
-            tk.Label(left_frame, text=icon, font=('Segoe UI', 45), fg=COLORS['accent'], bg=COLORS['bg_card']).pack()
+            left_frame.pack(side='left', padx=(0, 15))
+            tk.Label(left_frame, text=icon, font=('Segoe UI', 36), fg=COLORS['text_primary'], bg=COLORS['bg_card']).pack()
             tk.Label(left_frame, text=nom, font=FONTS['h3'], fg=COLORS['text_primary'], bg=COLORS['bg_card']).pack()
             
-            # Partie droite : Description (cliquable aussi)
             right_frame = tk.Frame(content_inner, bg=COLORS['bg_card'])
             right_frame.pack(side='left', fill='both', expand=True)
             tk.Label(right_frame, text=desc, font=FONTS['small'], fg=COLORS['text_muted'], bg=COLORS['bg_card'], justify='left').pack(anchor='w', expand=True)
 
-    # ========== ÉTUDIANT - COURS (AVEC QCM ET ENQUÊTES SPÉCIFIQUES) ==========
+    # ========== ÉTUDIANT - COURS ==========
     def show_cours_etudiant(self):
         self.clear_main()
-        # Bouton Retour contextuel
-        self._previous_page = self.show_accueil
-        retour_btn = tk.Button(self.main_frame, text="← Retour", command=self._previous_page, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_secondary'], bd=1, padx=15, pady=5, cursor='hand2')
-        retour_btn.pack(anchor='w', pady=(0, 10))
-        
         header_frame = tk.Frame(self.main_frame, bg=COLORS['bg_primary'])
         header_frame.pack(fill='x', pady=(0, 20))
-        tk.Label(header_frame, text="📚 Cours disponibles", font=FONTS['h2'], fg=COLORS['accent'], bg=COLORS['bg_primary']).pack(side='left')
+        tk.Label(header_frame, text="📚 Cours disponibles", font=FONTS['h2'], fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack(side='left')
         cours_container = tk.Frame(self.main_frame, bg=COLORS['bg_primary'])
         cours_container.pack(fill='both', expand=True)
         cours = self.db.get_cours()
@@ -1696,7 +1566,7 @@ class EnigMedApp:
             btn_frame = tk.Frame(content_frame, bg=COLORS['bg_card'])
             btn_frame.pack(anchor='w', pady=(10,0))
             tk.Button(btn_frame, text="📖 Suivre ce cours", command=lambda cid=c[0]: self.suivre_cours(cid), font=FONTS['small'], bg=COLORS['accent'], fg='white', bd=0, padx=12, pady=3, cursor='hand2').pack(side='left', padx=(0,10))
-            tk.Button(btn_frame, text="📄 Voir détails", command=lambda cid=c[0], matiere=c[2]: self.afficher_detail_cours_lie(cid, matiere), font=FONTS['small'], bg=COLORS['bg_card'], fg=COLORS['text_secondary'], bd=1, padx=12, pady=3, cursor='hand2').pack(side='left')
+            tk.Button(btn_frame, text="📄 Voir détails", command=lambda cid=c[0], matiere=c[2]: self.afficher_detail_cours_lie(cid, matiere), font=FONTS['small'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, padx=12, pady=3, cursor='hand2').pack(side='left')
     
     def suivre_cours(self, cours_id):
         self.db.increment_cours_suivi(cours_id)
@@ -1710,14 +1580,9 @@ class EnigMedApp:
             messagebox.showerror("Erreur", "Cours introuvable")
             return
         self.clear_main()
-        # Bouton Retour contextuel (Retour aux cours)
-        self._previous_page = self.show_cours_etudiant
-        retour_btn = tk.Button(self.main_frame, text="← Retour", command=self._previous_page, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_secondary'], bd=1, padx=15, pady=5, cursor='hand2')
-        retour_btn.pack(anchor='w', pady=(0, 10))
-        
         header_frame = tk.Frame(self.main_frame, bg=COLORS['bg_primary'])
         header_frame.pack(fill='x', pady=(0, 20))
-        tk.Label(header_frame, text=cours[1], font=FONTS['h2'], fg=COLORS['accent'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(10,0))
+        tk.Label(header_frame, text=cours[1], font=FONTS['h2'], fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(10,0))
         tk.Label(header_frame, text=f"Matière: {cours[2]} | Suivis: {cours[4]}", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
         
         text_area = scrolledtext.ScrolledText(self.main_frame, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], insertbackground=COLORS['text_primary'], relief='solid', bd=1, wrap=tk.WORD, height=10)
@@ -1725,14 +1590,10 @@ class EnigMedApp:
         text_area.insert('1.0', cours[3] or "Aucun contenu")
         text_area.config(state='disabled')
         
-        # ========== SECTION QCM ET ENQUÊTES ASSOCIÉES (SPÉCIFIQUES) ==========
-        tk.Label(self.main_frame, text="📌 Associés à ce cours", font=FONTS['h3'], fg=COLORS['accent'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(10, 5))
+        tk.Label(self.main_frame, text="📌 Associés à ce cours", font=FONTS['h3'], fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(10, 5))
         
-        # Récupérer les QCM liés à la matière
         qcm_list = self.db.get_qcm()
         qcm_lies = [q for q in qcm_list if q[2] == matiere]
-        
-        # Récupérer les enquêtes liées à la matière
         enquetes_list = self.db.get_enquetes()
         enquetes_lies = [e for e in enquetes_list if e[3] == matiere]
         
@@ -1743,26 +1604,19 @@ class EnigMedApp:
             container_frame.pack(fill='x')
             
             for q in qcm_lies:
-                # Redirige directement vers le QCM de la matière
-                btn_qcm = tk.Button(container_frame, text=f"📝 {q[1]} (QCM)", command=lambda qid=q[0], nom=q[1], questions=q[3], reponses=q[4]: self.repondre_qcm(qid, nom, questions, reponses), font=FONTS['small'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], bd=1, padx=15, pady=5, cursor='hand2')
+                btn_qcm = tk.Button(container_frame, text=f"📝 {q[1]} (QCM)", command=lambda qid=q[0], nom=q[1], questions=q[3], reponses=q[4]: self.repondre_qcm(qid, nom, questions, reponses), font=FONTS['small'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, padx=15, pady=5, cursor='hand2')
                 btn_qcm.pack(side='left', padx=5)
             
             for e in enquetes_lies:
-                # Redirige directement vers l'enquête de la matière (sans nouvelle fenêtre)
-                btn_enq = tk.Button(container_frame, text=f"🕵️ {e[1]} (Enquête)", command=lambda e=e: self.afficher_enquete_detail_pleine_page(e), font=FONTS['small'], bg=COLORS['bg_card'], fg=COLORS['text_primary'], bd=1, padx=15, pady=5, cursor='hand2')
+                btn_enq = tk.Button(container_frame, text=f"🕵️ {e[1]} (Enquête)", command=lambda e=e: self.afficher_enquete_detail_pleine_page(e), font=FONTS['small'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, padx=15, pady=5, cursor='hand2')
                 btn_enq.pack(side='left', padx=5)
 
     # ========== ÉTUDIANT - QCM ==========
     def show_qcm_etudiant(self):
         self.clear_main()
-        # Bouton Retour contextuel
-        self._previous_page = self.show_accueil
-        retour_btn = tk.Button(self.main_frame, text="← Retour", command=self._previous_page, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_secondary'], bd=1, padx=15, pady=5, cursor='hand2')
-        retour_btn.pack(anchor='w', pady=(0, 10))
-        
         header_frame = tk.Frame(self.main_frame, bg=COLORS['bg_primary'])
         header_frame.pack(fill='x', pady=(0, 20))
-        tk.Label(header_frame, text="📝 QCM disponibles", font=FONTS['h2'], fg=COLORS['accent'], bg=COLORS['bg_primary']).pack(side='left')
+        tk.Label(header_frame, text="📝 QCM disponibles", font=FONTS['h2'], fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack(side='left')
         qcm_container = tk.Frame(self.main_frame, bg=COLORS['bg_primary'])
         qcm_container.pack(fill='both', expand=True)
         qcm = self.db.get_qcm()
@@ -1790,7 +1644,7 @@ class EnigMedApp:
         qcm_window.title(nom)
         qcm_window.geometry("600x500")
         qcm_window.configure(bg=COLORS['bg_primary'])
-        tk.Label(qcm_window, text=nom, font=FONTS['h2'], fg=COLORS['accent'], bg=COLORS['bg_primary']).pack(pady=(20,10))
+        tk.Label(qcm_window, text=nom, font=FONTS['h2'], fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack(pady=(20,10))
         question_frame = tk.Frame(qcm_window, bg=COLORS['bg_primary'])
         question_frame.pack(fill='both', expand=True, padx=20, pady=15)
         answers = {}
@@ -1816,12 +1670,7 @@ class EnigMedApp:
     # ========== ÉTUDIANT - MINI-JEUX ==========
     def show_mini_jeux_etudiant(self):
         self.clear_main()
-        # Bouton Retour contextuel
-        self._previous_page = self.show_accueil
-        retour_btn = tk.Button(self.main_frame, text="← Retour", command=self._previous_page, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_secondary'], bd=1, padx=15, pady=5, cursor='hand2')
-        retour_btn.pack(anchor='w', pady=(0, 10))
-        
-        tk.Label(self.main_frame, text="🎮 Mini-jeux disponibles", font=FONTS['h2'], fg=COLORS['accent'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(0, 20))
+        tk.Label(self.main_frame, text="🎮 Mini-jeux disponibles", font=FONTS['h2'], fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(0, 20))
         jeux_container = tk.Frame(self.main_frame, bg=COLORS['bg_primary'])
         jeux_container.pack(fill='both', expand=True)
         jeux = self.db.get_mini_jeux()
@@ -1855,7 +1704,7 @@ class EnigMedApp:
         jeu_window.title(nom)
         jeu_window.geometry("650x550")
         jeu_window.configure(bg=COLORS['bg_primary'])
-        tk.Label(jeu_window, text=f"🎮 {nom}", font=FONTS['h2'], fg=COLORS['accent'], bg=COLORS['bg_primary']).pack(pady=(20,10))
+        tk.Label(jeu_window, text=f"🎮 {nom}", font=FONTS['h2'], fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack(pady=(20,10))
         tk.Label(jeu_window, text=f"Répondez aux {len(questions)} questions !", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack()
         question_frame = tk.Frame(jeu_window, bg=COLORS['bg_primary'])
         question_frame.pack(fill='both', expand=True, padx=20, pady=15)
@@ -1882,12 +1731,7 @@ class EnigMedApp:
     # ========== ÉTUDIANT - ENQUÊTES ==========
     def show_enquetes_etudiant(self):
         self.clear_main()
-        # Bouton Retour contextuel
-        self._previous_page = self.show_accueil
-        retour_btn = tk.Button(self.main_frame, text="← Retour", command=self._previous_page, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_secondary'], bd=1, padx=15, pady=5, cursor='hand2')
-        retour_btn.pack(anchor='w', pady=(0, 10))
-        
-        tk.Label(self.main_frame, text="🕵️ Enquêtes disponibles", font=FONTS['h2'], fg=COLORS['accent'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(0, 20))
+        tk.Label(self.main_frame, text="🕵️ Enquêtes disponibles", font=FONTS['h2'], fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(0, 20))
         enquetes_container = tk.Frame(self.main_frame, bg=COLORS['bg_primary'])
         enquetes_container.pack(fill='both', expand=True)
         enquetes = self.db.get_enquetes()
@@ -1907,14 +1751,9 @@ class EnigMedApp:
     
     def afficher_enquete_detail_pleine_page(self, enquete):
         self.clear_main()
-        # Bouton Retour contextuel (Retour aux enquêtes)
-        self._previous_page = self.show_enquetes_etudiant
-        retour_btn = tk.Button(self.main_frame, text="← Retour", command=self._previous_page, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_secondary'], bd=1, padx=15, pady=5, cursor='hand2')
-        retour_btn.pack(anchor='w', pady=(0, 10))
-        
         header_frame = tk.Frame(self.main_frame, bg=COLORS['bg_primary'])
         header_frame.pack(fill='x', pady=(0, 20))
-        tk.Label(header_frame, text=f"🕵️ {enquete[1]}", font=FONTS['h2'], fg=COLORS['accent'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(10,0))
+        tk.Label(header_frame, text=f"🕵️ {enquete[1]}", font=FONTS['h2'], fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(10,0))
         tk.Label(header_frame, text=f"{enquete[2]} | Matière: {enquete[3] or 'Toutes'} | Niveau: {enquete[4]}", font=FONTS['body'], fg=COLORS['text_secondary'], bg=COLORS['bg_primary']).pack(anchor='w')
         
         steps_frame = tk.Frame(self.main_frame, bg=COLORS['bg_primary'])
@@ -1936,14 +1775,14 @@ class EnigMedApp:
                 msg = "🔎 Indices:\n1. Cellule mystérieuse au microscope\n2. ADN inconnu\n3. Structure inhabituelle\n4. Témoin: 'C'est une découverte majeure'"
             messagebox.showinfo("Indices", msg)
         
-        tk.Button(actions_frame, text="🔍 Indices", command=afficher_indices, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_secondary'], bd=1, relief='solid', padx=15, pady=8, cursor='hand2').pack(side='left', padx=5)
-        tk.Button(actions_frame, text="📋 Tableau", command=lambda: messagebox.showinfo("Tableau", "📋 Rassemblez vos indices !"), font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_secondary'], bd=1, relief='solid', padx=15, pady=8, cursor='hand2').pack(side='left', padx=5)
-        tk.Button(actions_frame, text="🔬 Labo", command=lambda: messagebox.showinfo("Laboratoire", "🔬 Tests disponibles:\n• Analyse chimique\n• Test ADN\n• Examen microscopique"), font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_secondary'], bd=1, relief='solid', padx=15, pady=8, cursor='hand2').pack(side='left', padx=5)
+        tk.Button(actions_frame, text="🔍 Indices", command=afficher_indices, font=FONTS['body'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, relief='solid', padx=15, pady=8, cursor='hand2').pack(side='left', padx=5)
+        tk.Button(actions_frame, text="📋 Tableau", command=lambda: messagebox.showinfo("Tableau", "📋 Rassemblez vos indices !"), font=FONTS['body'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, relief='solid', padx=15, pady=8, cursor='hand2').pack(side='left', padx=5)
+        tk.Button(actions_frame, text="🔬 Labo", command=lambda: messagebox.showinfo("Laboratoire", "🔬 Tests disponibles:\n• Analyse chimique\n• Test ADN\n• Examen microscopique"), font=FONTS['body'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, relief='solid', padx=15, pady=8, cursor='hand2').pack(side='left', padx=5)
         
         btn_frame = tk.Frame(self.main_frame, bg=COLORS['bg_primary'])
         btn_frame.pack(pady=10)
         tk.Button(btn_frame, text="✅ Résoudre", command=lambda: self.resoudre_enquete_pleine_page(enquete[0], enquete[1], enquete[6]), font=FONTS['body'], bg=COLORS['success'], fg='white', bd=0, padx=20, pady=10, cursor='hand2').pack(side='left', padx=5)
-        tk.Button(btn_frame, text="❌ Fermer l'enquête", command=self.show_enquetes_etudiant, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_secondary'], bd=1, padx=20, pady=10, cursor='hand2').pack(side='left', padx=5)
+        tk.Button(btn_frame, text="❌ Fermer l'enquête", command=self.show_enquetes_etudiant, font=FONTS['body'], bg=COLORS['bg_secondary'], fg=COLORS['text_primary'], bd=1, padx=20, pady=10, cursor='hand2').pack(side='left', padx=5)
     
     def resoudre_enquete_pleine_page(self, enquete_id, titre, solution):
         reponse = simpledialog.askstring("Résoudre l'enquête", f"Qui est le coupable de l'enquête '{titre}' ?", parent=self.root)
@@ -1957,12 +1796,7 @@ class EnigMedApp:
     # ========== ÉTUDIANT - MAILS ==========
     def show_mails(self):
         self.clear_main()
-        # Bouton Retour contextuel
-        self._previous_page = self.show_accueil
-        retour_btn = tk.Button(self.main_frame, text="← Retour", command=self._previous_page, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_secondary'], bd=1, padx=15, pady=5, cursor='hand2')
-        retour_btn.pack(anchor='w', pady=(0, 10))
-        
-        tk.Label(self.main_frame, text="📧 Boîte mail", font=FONTS['h2'], fg=COLORS['accent'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(0, 20))
+        tk.Label(self.main_frame, text="📧 Boîte mail", font=FONTS['h2'], fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(0, 20))
         mails = [
             ("Dr. Moreau", "Demande d'assistance", "Il y a 2h", "urgent"),
             ("Prof. Dubois", "Rapport d'analyse", "Il y a 1j", "normal"),
@@ -1974,7 +1808,7 @@ class EnigMedApp:
             card.pack(fill='x', pady=5, padx=2)
             content_frame = tk.Frame(card, bg=COLORS['bg_card'])
             content_frame.pack(fill='x', padx=15, pady=10)
-            color = COLORS['success'] if priorite == "normal" else COLORS['danger']
+            color = COLORS['text_primary'] if priorite == "normal" else COLORS['accent']
             tk.Label(content_frame, text="●", font=('Segoe UI', 12), fg=color, bg=COLORS['bg_card']).pack(side='left', padx=(0,8))
             tk.Label(content_frame, text=f"📨 {objet}", font=FONTS['body'], fg=COLORS['text_primary'], bg=COLORS['bg_card']).pack(anchor='w')
             tk.Label(content_frame, text=f"De: {expediteur} | {date}", font=FONTS['small'], fg=COLORS['text_muted'], bg=COLORS['bg_card']).pack(anchor='w')
@@ -1982,12 +1816,7 @@ class EnigMedApp:
     # ========== ÉTUDIANT - STATISTIQUES ==========
     def show_stats_etudiant(self):
         self.clear_main()
-        # Bouton Retour contextuel
-        self._previous_page = self.show_accueil
-        retour_btn = tk.Button(self.main_frame, text="← Retour", command=self._previous_page, font=FONTS['body'], bg=COLORS['bg_card'], fg=COLORS['text_secondary'], bd=1, padx=15, pady=5, cursor='hand2')
-        retour_btn.pack(anchor='w', pady=(0, 10))
-        
-        tk.Label(self.main_frame, text="📊 Mes statistiques", font=FONTS['h2'], fg=COLORS['accent'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(0, 20))
+        tk.Label(self.main_frame, text="📊 Mes statistiques", font=FONTS['h2'], fg=COLORS['text_primary'], bg=COLORS['bg_primary']).pack(anchor='w', pady=(0, 20))
         stats = self.db.get_stats(self.current_user)
         stats_frame = tk.Frame(self.main_frame, bg=COLORS['bg_primary'])
         stats_frame.pack(fill='x', pady=10)
